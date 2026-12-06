@@ -7,6 +7,7 @@ plugins {
 
 android {
     namespace = "com.v2ray.ang"
+    System.getenv("ANDROID_NDK_VERSION")?.takeIf { it.isNotBlank() }?.let { ndkVersion = it }
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -14,11 +15,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.v2ray.ang"
+        applicationId = "com.moxi.vn"
         minSdk = 24
         targetSdk = 37
-        versionCode = 765
-        versionName = "2.4.5"
+        versionCode = 10000
+        versionName = "1.0.0"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
@@ -42,9 +43,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            // Fixed personal signing key. Environment variables allow overriding it in CI.
+            storeFile = rootProject.file(System.getenv("MOXI_KEYSTORE_FILE") ?: "keystore/moxivn.jks")
+            storePassword = System.getenv("MOXI_KEYSTORE_PASSWORD") ?: "moxivn2026"
+            keyAlias = System.getenv("MOXI_KEY_ALIAS") ?: "moxivn"
+            keyPassword = System.getenv("MOXI_KEY_PASSWORD") ?: "moxivn2026"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -96,7 +108,7 @@ android {
                 .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
                 .forEach { output ->
                     val abi = output.getFilter("ABI") ?: "universal"
-                    output.outputFileName = "v2rayNG_${variant.versionName}-fdroid_${abi}.apk"
+                    output.outputFileName = "MoXiVN_${variant.versionName}-fdroid_${abi}.apk"
                     if (versionCodes.containsKey(abi)) {
                         output.versionCodeOverride =
                             (100 * variant.versionCode + versionCodes[abi]!!).plus(5000000)
@@ -116,7 +128,7 @@ android {
                     else
                         "universal"
 
-                    output.outputFileName = "v2rayNG_${variant.versionName}_${abi}.apk"
+                    output.outputFileName = "MoXiVN_${variant.versionName}_${abi}.apk"
                     if (versionCodes.containsKey(abi)) {
                         output.versionCodeOverride =
                             (1000000 * versionCodes[abi]!!).plus(variant.versionCode)

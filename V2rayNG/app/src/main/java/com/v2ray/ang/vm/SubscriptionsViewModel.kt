@@ -14,6 +14,7 @@ import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.handler.SubscriptionUpdater
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.QRCodeDecoder
 import com.v2ray.ang.util.Utils
@@ -138,5 +139,33 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
             onLoadingStateChanged = { loading -> setLoading(loading) },
             onUpdated = { reload() }
         )
+    }
+
+    /**
+     * Creates the built-in "云端 1" subscription when missing, then syncs it from the cloud source.
+     */
+    fun syncCloudSubscription() {
+        val existing = MmkvManager.decodeSubscriptions()
+            .firstOrNull { it.subscription.url == AppConfig.CLOUD_SUB_URL }
+        val subId = existing?.guid ?: run {
+            MmkvManager.encodeSubscription(
+                "",
+                SubscriptionItem(
+                    remarks = AppConfig.CLOUD_SUB_REMARKS,
+                    url = AppConfig.CLOUD_SUB_URL,
+                    autoUpdate = true,
+                    updateInterval = 360,
+                )
+            )
+            MmkvManager.decodeSubscriptions()
+                .firstOrNull { it.subscription.url == AppConfig.CLOUD_SUB_URL }?.guid
+        }
+        if (subId == null) {
+            toastError(R.string.toast_failure)
+            return
+        }
+        SubscriptionUpdater.syncOne(app, subId)
+        reload()
+        updateSubscriptionsOnly(subId)
     }
 }

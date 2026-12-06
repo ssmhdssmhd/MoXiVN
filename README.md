@@ -1,90 +1,82 @@
-# v2rayNG
+# 沫兮 VN（MoXi VN）
 
-A V2Ray client for Android, support [Xray core](https://github.com/XTLS/Xray-core) and [v2fly core](https://github.com/v2fly/v2ray-core)
+沫兮 VN 是一款面向 Android 的代理客户端，基于开源项目 [v2rayNG](https://github.com/2dust/v2rayNG)（GPL-3.0）重构与定制，内核使用 Xray-core。
 
-[![API](https://img.shields.io/badge/API-24%2B-yellow.svg?style=flat)](https://developer.android.com/about/versions/lollipop)
-[![Kotlin Version](https://img.shields.io/badge/Kotlin-2.4.0-blue.svg)](https://kotlinlang.org)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/2dust/v2rayNG)](https://github.com/2dust/v2rayNG/commits/master)
-[![CodeFactor](https://www.codefactor.io/repository/github/2dust/v2rayng/badge)](https://www.codefactor.io/repository/github/2dust/v2rayng)
-[![GitHub Releases](https://img.shields.io/github/downloads/2dust/v2rayNG/latest/total?logo=github)](https://github.com/2dust/v2rayNG/releases)
-[![Chat on Telegram](https://img.shields.io/badge/Chat%20on-Telegram-brightgreen.svg)](https://t.me/v2rayn)
+- 应用名称：**沫兮 VN**
+- 包名：`com.moxi.vn`
+- 当前版本：**1.0.0**（versionCode 10000）
+- 支持系统：Android 7.0+（minSdk 24）
+- 源码仓库：https://github.com/ssmhdssmhd/MoXiVN
 
----
+## 功能
 
-## Download / 下载
+- 代理配置管理：VMess、VLESS、Shadowsocks、Trojan、Hysteria2、WireGuard、TUIC、SOCKS、HTTP 等。
+- 订阅管理：新增内置 **云端 1 同步**，一键创建并同步云端节点订阅（数据源 `https://asfn.awafuns.cn/`）。
+- 节点测速、批量导入、分组管理、路由与分应用代理。
+- 备份与恢复、二维码扫描、日志诊断。
+- 固定签名构建，支持 GitHub Actions 云端编译。
 
-Download the latest release here:
+## 下载
 
-在这里下载最新版本：
+前往 [Releases](https://github.com/ssmhdssmhd/MoXiVN/releases/latest) 下载 APK：
 
-[https://github.com/2dust/v2rayNG/releases](https://github.com/2dust/v2rayNG/releases)
+- 大多数现代手机选择 `arm64-v8a`。
+- 老旧设备选择 `armeabi-v7a`。
+- 模拟器选择 `x86_64` / `x86`，或直接使用 `universal`。
 
-> [!TIP]
-> v2rayNG is the mobile version. For the desktop version, please visit the v2rayN \
-> v2rayNG 是手机版，电脑版请访问 v2rayN
->
-> https://github.com/2dust/v2rayN
+## 云端 1 同步
 
----
+打开侧边栏 → **订阅设置** → 右上角菜单 → **云端 1 同步**。
 
-### Geoip and Geosite
+应用会自动创建名为 `云端 1` 的订阅并立即从 `https://asfn.awafuns.cn/api/nodes.json` 拉取节点，之后按订阅的自动更新周期同步。
 
-- geoip.dat and geosite.dat files are in `Android/data/com.v2ray.ang/files/assets` (path may differ on some Android device)
-- download feature will get enhanced version in this [repo](https://github.com/Loyalsoldier/v2ray-rules-dat) (note: it needs a working proxy)
-- latest official [domain list](https://github.com/Loyalsoldier/v2ray-rules-dat) and [ip list](https://github.com/Loyalsoldier/geoip) can be imported manually
-- possible to use a third-party dat file in the same folder, like [h2y](https://guide.v2fly.org/routing/sitedata.html#%E5%A4%96%E7%BD%AE%E7%9A%84%E5%9F%9F%E5%90%8D%E6%96%87%E4%BB%B6)
+## 构建
 
-More in our [wiki](https://github.com/2dust/v2rayNG/wiki)
+推荐使用 GitHub Actions 云端编译：推送 `v*` 标签即可自动构建并发布 APK。
 
-### Geoip 与 Geosite
+本地构建：
 
-- geoip.dat 和 geosite.dat 文件位于 `Android/data/com.v2ray.ang/files/assets`（部分设备路径可能不同）
-- 下载功能将获取该 [仓库](https://github.com/Loyalsoldier/v2ray-rules-dat) 中的增强版本（注意：此功能需要一个可用的代理）
-- 最新官方 [域名列表](https://github.com/Loyalsoldier/v2ray-rules-dat) 和 [IP 列表](https://github.com/Loyalsoldier/geoip) 可手动导入
-- 也可在同一文件夹中使用第三方 dat 文件，例如 [h2y](https://guide.v2fly.org/routing/sitedata.html#%E5%A4%96%E7%BD%AE%E7%9A%84%E5%9F%9F%E5%90%8D%E6%96%87%E4%BB%B6)
-
-更多内容请见我们的 [wiki](https://github.com/2dust/v2rayNG/wiki)
-
----
-
-## Development guide / 开发指南
-
-### Note
-
-- Android project under the V2rayNG folder can be compiled directly in Android Studio, or using the Gradle wrapper. But the v2ray core inside the aar is (probably) outdated.
-- The aar can be compiled from the Golang project [AndroidLibV2rayLite](https://github.com/2dust/AndroidLibV2rayLite) or [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite). For a quick start, read the guides for [Go Mobile](https://github.com/golang/go/wiki/Mobile) and [Makefiles for Go Developers](https://tutorialedge.net/golang/makefiles-for-go-developers/).
-- v2rayNG can run on Android Emulators. For WSA, VPN permission needs to be granted via `appops set [package name] ACTIVATE_VPN allow`.
-
-### 提示
-
-- V2rayNG 文件夹下的 Android 项目可直接在 Android Studio 中编译，或使用 Gradle wrapper 编译。但 aar 内置的 v2ray core（可能）已过时。
-- aar 可由 Golang 项目 [AndroidLibV2rayLite](https://github.com/2dust/AndroidLibV2rayLite) 或 [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite) 编译而成。快速入门可参考 [Go Mobile](https://github.com/golang/go/wiki/Mobile) 指南和 [Makefiles for Go Developers](https://tutorialedge.net/golang/makefiles-for-go-developers/)。
-- v2rayNG 可在 Android 模拟器上运行。对于 WSA，需要通过 `appops set [package name] ACTIVATE_VPN allow` 授予 VPN 权限。
-
----
-
-
-## GPG Verification / GPG 签名校验
-
-Release files are signed with GPG to verify authenticity and integrity, helping prevent mirror, ISP, or CDN hijacking.
-
-发布文件已使用 GPG 签名，可用于校验文件真实性与完整性，预防镜像站、运营商或 CDN 劫持。
-
-### Fingerprint / 公钥指纹
-
-```text
-7694 5E9F 3E9A 168F 8070 F195 805D 661C
-134D FAF6 8903 C199 463C 31E5 AE90 3AE0
+```bash
+cd V2rayNG
+./gradlew assemblePlaystoreRelease
 ```
 
----
+构建前需要：
 
-## Community / 社区
+1. 初始化子模块：`git submodule update --init --recursive`
+2. 准备 Android SDK 37.1、Build Tools 37.0.0、NDK 30.0.16248370。
+3. 按 `.github/workflows/build.yml` 生成 `libhevtun` 并下载 `libv2ray.aar`。
 
-Telegram Group / Telegram 群组：
+## 签名
 
-[https://t.me/v2rayN](https://t.me/v2rayN)
+使用仓库内固定签名文件 `V2rayNG/keystore/moxivn.jks`：
 
-Telegram Channel / Telegram 频道：
+| 项目 | 值 |
+| --- | --- |
+| Alias | `moxivn` |
+| 证书 SHA-256 | `85:F2:F6:CC:C9:D9:6E:A5:09:E4:E5:A5:48:C3:62:99:D2:AF:DC:4D:5E:D9:6B:44:06:D5:7D:EB:E2:AF:3E:13` |
 
-[https://t.me/github_2dust](https://t.me/github_2dust)
+可通过环境变量 `MOXI_KEYSTORE_FILE`、`MOXI_KEYSTORE_PASSWORD`、`MOXI_KEY_ALIAS`、`MOXI_KEY_PASSWORD` 覆盖。
+
+> 该密钥仅用于沫兮 VN 个人构建，请勿用于其他应用，避免签名冲突。
+
+## 版本更新日志
+
+### v1.0.0（2026-12-07）
+
+- 基于 v2rayNG 重构，品牌更名为「沫兮 VN」，包名调整为 `com.moxi.vn`。
+- 更换应用图标（来自 MXLOGO 资源库）。
+- 新增固定签名配置与 GitHub Actions 云端编译、自动发布。
+- 「关于」与「检查更新」指向本仓库及版本号。
+- 订阅设置新增「云端 1 同步」，一键同步云端节点。
+- 移除原商业版本会员相关逻辑（本版本本身不含会员体系）。
+
+## 开源协议
+
+本项目基于 [v2rayNG](https://github.com/2dust/v2rayNG) 修改，遵循 **GPL-3.0** 协议，详见 [LICENSE](LICENSE)。
+
+## 致谢
+
+- [v2rayNG](https://github.com/2dust/v2rayNG)
+- [Xray-core](https://github.com/XTLS/Xray-core)
+- [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite)

@@ -559,7 +559,7 @@ object AngConfigManager {
                 return SubscriptionUpdateResult(failureCount = 1)
             }
 
-            val count = parseConfigViaSub(configText, it.guid, false)
+            val count = parseConfigViaSub(extractShareLinks(configText) ?: configText, it.guid, false)
             if (count > 0) {
                 it.subscription.lastUpdated = System.currentTimeMillis()
                 // Replaced on every successful update so the box disappears if the panel stops sending the headers.
@@ -578,6 +578,27 @@ object AngConfigManager {
             LogUtil.e(AppConfig.TAG, "Failed to update config via subscription", e)
             return SubscriptionUpdateResult(failureCount = 1)
         }
+    }
+
+    /**
+     * Extracts share links from the AutoScrape nodes JSON document.
+     *
+     * The built-in cloud subscription returns `{"nodes":[{"link":"ss://..."}, ...]}` instead of a
+     * plain-base64 subscription body, so it must be converted before the normal parser runs.
+     *
+     * @param text The subscription response body.
+     * @return Newline-separated share links, or null when [text] is not that JSON document.
+     */
+    private fun extractShareLinks(text: String): String? {
+        if (!text.trimStart().startsWith("{")) return null
+        val root = JsonUtil.parseString(text) ?: return null
+        val nodes = root.getAsJsonArray("nodes") ?: return null
+        val links = nodes.mapNotNull { element ->
+            if (!element.isJsonObject) return@mapNotNull null
+            val link = element.asJsonObject.get("link")
+            if (link == null || !link.isJsonPrimitive) null else link.asString.trim()
+        }.filter { it.isNotEmpty() }
+        return links.joinToString("\n").ifEmpty { null }
     }
 
     /**
