@@ -2,7 +2,6 @@ package com.v2ray.ang.ui.mobile.main.component
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,8 +28,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -49,6 +46,7 @@ import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.compose.colorFabActive
 import com.v2ray.ang.ui.mobile.compose.colorFabInactiveDark
 import com.v2ray.ang.ui.mobile.compose.colorFabInactiveLight
+import com.v2ray.ang.ui.mobile.compose.liquidGlass
 import com.v2ray.ang.ui.mobile.main.MainAction
 import kotlinx.coroutines.launch
 
@@ -113,9 +111,12 @@ fun MainBottomBar(
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .shadow(elevation = 3.dp, shape = CircleShape)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .liquidGlass(
+                            shape = CircleShape,
+                            tint = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            tintAlpha = if (isDarkTheme) 0.62f else 0.68f,
+                            shadowElevation = 8.dp
+                        )
                         .clickable(onClick = { onAction(MainAction.TestCurrentServer) })
                 )
                 CompositionLocalProvider(LocalLayoutDirection provides textLayoutDirection) {

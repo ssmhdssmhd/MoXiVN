@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -91,6 +92,14 @@ private fun SettingsItemRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 3.dp)
+            .liquidGlass(
+                shape = RoundedCornerShape(18.dp),
+                tint = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tintAlpha = if (LocalDarkTheme.current) 0.55f else 0.62f,
+                shadowElevation = 0.dp,
+                borderWidth = 0.8.dp
+            )
             .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
