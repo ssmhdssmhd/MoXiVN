@@ -4,7 +4,7 @@
 
 - 应用名称：**沫兮 VN**
 - 包名：`com.moxi.vn`
-- 当前版本：**1.1.0**（versionCode 10100）
+- 当前版本：**1.0.1**（versionCode 10001）
 - 支持系统：Android 7.0+（minSdk 24）
 - 源码仓库：https://github.com/ssmhdssmhd/MoXiVN
 
@@ -63,7 +63,7 @@ cd V2rayNG
 
 ## 版本更新日志
 
-### v1.1.0（2026-12-07）
+### v1.0.1（2026-12-07）
 
 - 整体 UI 升级为液态玻璃（Liquid Glass）风格。
 - 新增动态光影背景：柔和渐变光斑缓慢流动，并随明暗主题自动切换配色。
