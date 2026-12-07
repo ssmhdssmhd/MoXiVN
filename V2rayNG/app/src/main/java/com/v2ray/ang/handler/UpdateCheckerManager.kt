@@ -1,6 +1,11 @@
 package com.v2ray.ang.handler
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
+import androidx.core.content.FileProvider
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.dto.CheckUpdateResult
@@ -12,6 +17,7 @@ import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 object UpdateCheckerManager {
     suspend fun checkForUpdate(includePreRelease: Boolean = false): CheckUpdateResult = withContext(Dispatchers.IO) {
@@ -102,5 +108,86 @@ object UpdateCheckerManager {
 
         return asset?.browserDownloadUrl
             ?: throw IllegalStateException("No compatible APK found")
+    }
+
+    /**
+     * Downloads the release APK into the app cache so it can be installed in place.
+     * A previously completed download for the same version is reused.
+     */
+    suspend fun downloadApk(
+        context: Context,
+        downloadUrl: String,
+        version: String,
+        onProgress: (bytesRead: Long, totalBytes: Long) -> Unit
+    ): File? = withContext(Dispatchers.IO) {
+        val updateDir = File(context.cacheDir, "update").apply { mkdirs() }
+        val apkFile = File(updateDir, "MoXiVN-$version.apk")
+        updateDir.listFiles()?.forEach { if (it.name != apkFile.name) it.delete() }
+        if (apkFile.exists() && apkFile.length() > 0L) {
+            return@withContext apkFile
+        }
+
+        val proxyUsername = SettingsManager.getSocksUsername()
+        val proxyPassword = SettingsManager.getSocksPassword()
+        var downloaded = HttpUtil.downloadToFile(
+            UrlContentRequest(url = downloadUrl, timeout = 30000),
+            apkFile,
+            onProgress
+        )
+        if (!downloaded) {
+            downloaded = HttpUtil.downloadToFile(
+                UrlContentRequest(
+                    url = downloadUrl,
+                    timeout = 30000,
+                    httpPort = SettingsManager.getHttpPort(),
+                    proxyUsername = proxyUsername,
+                    proxyPassword = proxyPassword
+                ),
+                apkFile,
+                onProgress
+            )
+        }
+
+        if (downloaded) apkFile else {
+            apkFile.delete()
+            null
+        }
+    }
+
+    /**
+     * Rejects files that are not the expected package/version before handing them to the installer.
+     */
+    fun isDownloadedApkValid(context: Context, apkFile: File, expectedVersion: String?): Boolean {
+        val archiveInfo = context.packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
+            ?: return false
+        if (archiveInfo.packageName != BuildConfig.APPLICATION_ID) return false
+        return expectedVersion.isNullOrBlank() || archiveInfo.versionName == expectedVersion
+    }
+
+    fun canInstallPackages(context: Context): Boolean {
+        // API 26 introduced per-app "install unknown apps"; older releases install without this gate.
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                context.packageManager.canRequestPackageInstalls()
+    }
+
+    fun openInstallPermissionSettings(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+            .setData(Uri.parse("package:${context.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+    }
+
+    fun installApk(context: Context, apkFile: File) {
+        val apkUri = FileProvider.getUriForFile(
+            context,
+            "${BuildConfig.APPLICATION_ID}.cache",
+            apkFile
+        )
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(apkUri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
     }
 }
