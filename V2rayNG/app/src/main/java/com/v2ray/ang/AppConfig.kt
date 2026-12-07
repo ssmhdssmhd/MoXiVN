@@ -151,6 +151,14 @@ object AppConfig {
     const val CLOUD_SUB_URL_2 =
         "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/v2ray.txt"
     const val CLOUD_SUB_REMARKS_2 = "云端 2"
+
+    /** Additional public free-node collections maintained on GitHub. */
+    const val CLOUD_SUB_URL_3 =
+        "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt"
+    const val CLOUD_SUB_REMARKS_3 = "云端 3"
+    const val CLOUD_SUB_URL_4 =
+        "https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.txt"
+    const val CLOUD_SUB_REMARKS_4 = "云端 4"
     const val DELAY_TEST_URL = "https://www.gstatic.com/generate_204"
     const val DELAY_TEST_URL2 = "https://www.google.com/generate_204"
     const val OBSERVATORY_LEAST_PING_INTERVAL = "3m"

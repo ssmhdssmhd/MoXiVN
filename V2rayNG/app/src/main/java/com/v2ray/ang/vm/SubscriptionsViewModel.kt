@@ -155,6 +155,20 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
         syncCloudSubscription(AppConfig.CLOUD_SUB_URL_2, AppConfig.CLOUD_SUB_REMARKS_2)
     }
 
+    /**
+     * Creates the built-in "云端 3" subscription when missing, then syncs the GitHub free-node list.
+     */
+    fun syncCloudSubscription3() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL_3, AppConfig.CLOUD_SUB_REMARKS_3)
+    }
+
+    /**
+     * Creates the built-in "云端 4" subscription when missing, then syncs the GitHub free-node list.
+     */
+    fun syncCloudSubscription4() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL_4, AppConfig.CLOUD_SUB_REMARKS_4)
+    }
+
     private fun syncCloudSubscription(url: String, remarks: String) {
         val existing = MmkvManager.decodeSubscriptions()
             .firstOrNull { it.subscription.url == url }

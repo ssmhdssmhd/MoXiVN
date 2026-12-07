@@ -4,7 +4,7 @@
 
 - 应用名称：**沫兮 VN**
 - 包名：`com.moxi.vn`
-- 当前版本：**1.0.4**（versionCode 10004）
+- 当前版本：**1.0.5**（versionCode 10005）
 - 支持系统：Android 7.0+（minSdk 24）
 - 源码仓库：https://github.com/ssmhdssmhd/MoXiVN
 
@@ -15,7 +15,7 @@
 - 节点测速、批量导入、分组管理、路由与分应用代理。
 - 「深空玫瑰金 × 极光」界面：墨紫底色、五色流动极光、星点闪烁、虹彩描边玻璃面板与金属光泽按钮。
 - 应用内在线更新：检查到新版本后直接下载 APK 并调起系统安装，无需跳转浏览器。
-- 内置云端订阅：「云端 1 同步」与「云端 2 同步」，云端 2 拉取 GitHub 免费节点项目（ermaozi/get_subscribe）。
+- 内置云端订阅：「云端 1 ~ 云端 4 同步」，云端 2/3/4 分别拉取 GitHub 免费节点项目 ermaozi/get_subscribe、peasoft/NoMoreWalls、mahdibland/ShadowsocksAggregator。
 - 启动加速：每次启动自动后台实测所有分组节点的真连接延迟，并按结果排序，直观看到最快节点。
 - 备份与恢复、二维码扫描、日志诊断。
 - 固定签名构建，支持 GitHub Actions 云端编译。
@@ -65,6 +65,12 @@ cd V2rayNG
 > 该密钥仅用于沫兮 VN 个人构建，请勿用于其他应用，避免签名冲突。
 
 ## 版本更新日志
+
+### v1.0.5（2026-12-08）
+
+- 新增「云端 3 同步」：接入 GitHub 项目 `peasoft/NoMoreWalls`（约 200+ 节点，vless/ss/vmess/trojan）。
+- 新增「云端 4 同步」：接入 GitHub 项目 `mahdibland/ShadowsocksAggregator`（约 200 节点，ss/vmess/trojan）。
+- 三个 GitHub 云端分组各自独立，可单独创建、更新、删除；启动自动测速会依次覆盖所有分组。
 
 ### v1.0.4（2026-12-08）
 

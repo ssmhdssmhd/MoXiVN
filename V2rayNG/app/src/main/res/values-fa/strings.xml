@@ -603,4 +603,6 @@
     <string name="connection_connected_tv">متصل است</string>
     <string name="cloud_sync_1">Cloud 1 Sync</string>
     <string name="cloud_sync_2">Cloud 2 Sync</string>
+    <string name="cloud_sync_3">Cloud 3 Sync</string>
+    <string name="cloud_sync_4">Cloud 4 Sync</string>
 </resources>

@@ -601,4 +601,6 @@
     <string name="connection_connected_tv">已连接</string>
     <string name="cloud_sync_1">云端 1 同步</string>
     <string name="cloud_sync_2">云端 2 同步</string>
+    <string name="cloud_sync_3">云端 3 同步</string>
+    <string name="cloud_sync_4">云端 4 同步</string>
 </resources>
