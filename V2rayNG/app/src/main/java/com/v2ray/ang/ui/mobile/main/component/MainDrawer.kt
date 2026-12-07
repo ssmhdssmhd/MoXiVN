@@ -4,14 +4,19 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -95,24 +100,24 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
             modifier = Modifier
                 .verticalScroll(drawerScrollState)
                 .verticalScrollbar(drawerScrollState)
+                .windowInsetsPadding(WindowInsets.navigationBars)
         ) {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp),
+                    .height(124.dp),
                 color = Color.Transparent
             ) {
-                Column(
+                Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     val isDarkTheme = LocalDarkTheme.current
                     Box(
                         modifier = Modifier
-                            .size(132.dp)
+                            .size(92.dp)
                             .clip(CircleShape)
                             .background(
                                 Brush.radialGradient(
@@ -128,7 +133,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                         Image(
                             painter = painterResource(R.mipmap.ic_launcher_foreground),
                             contentDescription = null,
-                            modifier = Modifier.size(96.dp),
+                            modifier = Modifier.size(68.dp),
                             colorFilter = if (isDarkTheme) {
                                 ColorFilter.tint(LuxeTokens.champagne, BlendMode.SrcIn)
                             } else {
@@ -136,6 +141,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                             }
                         )
                     }
+                    Spacer(modifier = Modifier.width(14.dp))
                     Text(
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleLarge.copy(
@@ -148,7 +154,8 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                                     MaterialTheme.colorScheme.secondary
                                 )
                             )
-                        )
+                        ),
+                        maxLines = 1
                     )
                 }
             }

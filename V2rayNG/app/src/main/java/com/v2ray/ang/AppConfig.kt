@@ -140,7 +140,7 @@ object AppConfig {
     const val APP_ISSUES_URL = "$APP_URL/issues"
     const val APP_WIKI_MODE = "$APP_URL/wiki/Mode"
     const val APP_PRIVACY_POLICY = "$GITHUB_RAW_URL/ssmhdssmhd/MoXiVN/main/README.md"
-    const val APP_PROMOTION_URL = "aHR0cHM6Ly85LjIzNDQ1Ni54eXovYWJjLmh0bWw="
+    const val APP_PROMOTION_URL = "aHR0cHM6Ly9naXRodWIuY29tL3NzbWhkc3NtaGQvTW9YaVZO"
     const val TG_CHANNEL_URL = "https://github.com/ssmhdssmhd/MoXiVN"
 
     /** GitHub mirrors reachable from mainland China, used for app updates and raw node lists. */
