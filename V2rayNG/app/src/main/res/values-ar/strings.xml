@@ -466,6 +466,7 @@
     <string name="update_already_latest_version">أنت تستخدم أحدث إصدار بالفعل</string>
     <string name="update_new_version_found">عُثر على إصدار جديد: %s</string>
     <string name="update_downloading">جارٍ تنزيل التحديث…</string>
+    <string name="update_downloading_percent">جارٍ تنزيل التحديث… %1$d%%</string>
     <string name="update_download_failed">فشل تنزيل التحديث. يرجى المحاولة مرة أخرى.</string>
     <string name="update_install_permission_required">اسمح لهذا التطبيق بتثبيت التطبيقات من مصادر غير معروفة في إعدادات النظام، ثم اضغط على «التحديث الآن» مرة أخرى.</string>
     <string name="update_now">التحديث الآن</string>

@@ -112,6 +112,42 @@ object HttpUtil {
      * @param httpPort The HTTP port to use.
      * @return The content of the URL as a string.
      */
+    /**
+     * Measures how long a URL takes to return response headers, without downloading the body.
+     *
+     * @return Elapsed milliseconds, or null when the URL is unreachable.
+     */
+    fun probeUrl(request: UrlContentRequest): Long? {
+        val url = request.url ?: return null
+        val client = buildOkHttpClient(
+            request.timeout,
+            request.httpPort,
+            request.proxyUsername,
+            request.proxyPassword,
+            followRedirects = true
+        )
+        val requestBuilder = Request.Builder()
+            .url(url)
+            .get()
+            .header("Range", "bytes=0-0")
+            .header("Connection", "close")
+        if (request.httpPort != 0 && !request.proxyUsername.isNullOrBlank() && !request.proxyPassword.isNullOrBlank()) {
+            requestBuilder.header(
+                "Proxy-Authorization",
+                Credentials.basic(request.proxyUsername, request.proxyPassword)
+            )
+        }
+        val startedAt = System.currentTimeMillis()
+        return try {
+            client.newCall(requestBuilder.build()).execute().use { response ->
+                if (response.isSuccessful) System.currentTimeMillis() - startedAt else null
+            }
+        } catch (e: Exception) {
+            LogUtil.d(AppConfig.TAG, "Failed to probe URL: ${e.message}")
+            null
+        }
+    }
+
     fun getUrlContent(request: UrlContentRequest): String? {
         val url = request.url ?: return null
         val client = buildOkHttpClient(request.timeout, request.httpPort, request.proxyUsername, request.proxyPassword, followRedirects = true)

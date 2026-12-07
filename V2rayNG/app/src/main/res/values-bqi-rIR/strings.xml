@@ -458,6 +458,7 @@
     <string name="update_already_latest_version">سکو نوسخه دیندایی پۊرنیڌه هڌ</string>
     <string name="update_new_version_found">نوسخه نۊ ن جوست: %s</string>
     <string name="update_downloading">در حال دانلود به‌روزرسانی…</string>
+    <string name="update_downloading_percent">در حال دانلود به‌روزرسانی… %1$d%%</string>
     <string name="update_download_failed">دانلود به‌روزرسانی ناموفق بود. دوباره تلاش کنید.</string>
     <string name="update_install_permission_required">در تنظیمات سیستم به این برنامه اجازه بدهید برنامه‌های ناشناس نصب کند، بعد دوباره «به‌روزرسانی» را بزنید.</string>
     <string name="update_now">سکو ورۊ رسۊوی کۊنین</string>

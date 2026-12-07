@@ -459,6 +459,7 @@
     <string name="update_already_latest_version">Artıq ən son versiyadadır</string>
     <string name="update_new_version_found">Yeni versiya tapıldı: %s</string>
     <string name="update_downloading">Yeniləmə endirilir…</string>
+    <string name="update_downloading_percent">Yeniləmə endirilir… %1$d%%</string>
     <string name="update_download_failed">Yeniləməni endirmək alınmadı. Yenidən cəhd edin.</string>
     <string name="update_install_permission_required">Sistem ayarlarında bu tətbiqə naməlum mənbələrdən proqram quraşdırmağa icazə verin, sonra yenidən «İndi yenilə» düyməsini basın.</string>
     <string name="update_now">İndi yenilə</string>

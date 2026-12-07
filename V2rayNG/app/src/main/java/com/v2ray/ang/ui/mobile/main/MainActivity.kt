@@ -160,7 +160,9 @@ open class MainActivity : HelperBaseComponentActivity() {
         if (mainViewModel.uiState.value.isRunning) {
             LauncherManager.stopService(this)
         } else {
-            requestServiceStart()
+            mainViewModel.updateSubscriptionsBeforeConnect {
+                if (!isFinishing && !isDestroyed) requestServiceStart()
+            }
         }
     }
 

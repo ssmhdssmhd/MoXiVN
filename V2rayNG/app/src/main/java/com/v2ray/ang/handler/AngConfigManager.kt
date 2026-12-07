@@ -555,6 +555,24 @@ object AngConfigManager {
                     ""
                 }
             }
+            // GitHub raw files are frequently blocked in mainland China; retry through a mirror.
+            if (configText.isEmpty() && url.startsWith("https://raw.githubusercontent.com/")) {
+                for (prefix in AppConfig.GITHUB_MIRRORS) {
+                    configText = try {
+                        HttpUtil.getUrlContentWithUserAgent(
+                            UrlContentRequest(
+                                url = prefix + url,
+                                userAgent = userAgent,
+                                requestHeaders = requestHeaders
+                            )
+                        )
+                    } catch (e: Exception) {
+                        LogUtil.e(AppConfig.TAG, "Update subscription: mirror failed", e)
+                        ""
+                    }
+                    if (configText.isNotEmpty()) break
+                }
+            }
             if (configText.isEmpty()) {
                 return SubscriptionUpdateResult(failureCount = 1)
             }

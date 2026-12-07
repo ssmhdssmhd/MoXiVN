@@ -458,6 +458,7 @@
     <string name="update_already_latest_version">ইতিমধ্যে সর্বশেষ সংস্করণ ব্যবহার করছেন</string>
     <string name="update_new_version_found">নতুন সংস্করণ পাওয়া গেছে: %s</string>
     <string name="update_downloading">আপডেট ডাউনলোড হচ্ছে…</string>
+    <string name="update_downloading_percent">আপডেট ডাউনলোড হচ্ছে… %1$d%%</string>
     <string name="update_download_failed">আপডেট ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।</string>
     <string name="update_install_permission_required">সিস্টেম সেটিংসে এই অ্যাপটিকে অজানা উৎস থেকে অ্যাপ ইনস্টল করার অনুমতি দিন, তারপর আবার «এখনই আপডেট করুন» চাপুন।</string>
     <string name="update_now">এখনই আপডেট করুন</string>

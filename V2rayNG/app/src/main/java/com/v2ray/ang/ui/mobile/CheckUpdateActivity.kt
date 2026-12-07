@@ -111,9 +111,15 @@ fun CheckUpdateScreen(
                     )
                     if (downloadProgress != null) {
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text(stringResource(R.string.update_downloading))
-                        Spacer(modifier = Modifier.height(8.dp))
                         val progress = downloadProgress ?: -1
+                        Text(
+                            text = if (progress >= 0) {
+                                stringResource(R.string.update_downloading_percent, progress)
+                            } else {
+                                stringResource(R.string.update_downloading)
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                         if (progress >= 0) {
                             LinearProgressIndicator(
                                 progress = { progress / 100f },

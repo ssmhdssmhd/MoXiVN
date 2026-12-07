@@ -456,6 +456,7 @@
     <string name="update_already_latest_version">Đã dùng phiên bản mới nhất</string>
     <string name="update_new_version_found">Đã tìm thấy phiên bản mới: %s</string>
     <string name="update_downloading">Đang tải bản cập nhật…</string>
+    <string name="update_downloading_percent">Đang tải bản cập nhật… %1$d%%</string>
     <string name="update_download_failed">Tải bản cập nhật thất bại. Vui lòng thử lại.</string>
     <string name="update_install_permission_required">Cho phép ứng dụng này cài đặt ứng dụng không rõ nguồn gốc trong cài đặt hệ thống, sau đó nhấn Cập nhật ngay lần nữa.</string>
     <string name="update_now">Cập nhật ngay</string>

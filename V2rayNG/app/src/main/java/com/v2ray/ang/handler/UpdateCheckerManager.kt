@@ -16,6 +16,9 @@ import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -29,25 +32,31 @@ object UpdateCheckerManager {
 
         val proxyUsername = SettingsManager.getSocksUsername()
         val proxyPassword = SettingsManager.getSocksPassword()
+        val httpPort = SettingsManager.getHttpPort()
+        val candidates = listOf(url) + AppConfig.GITHUB_MIRRORS.map { "$it$url" }
 
-        var response = HttpUtil.getUrlContent(
-            UrlContentRequest(
-                url = url,
-                timeout = 5000
-            )
-        )
+        var response: String? = null
+        for (candidate in candidates) {
+            response = HttpUtil.getUrlContent(UrlContentRequest(url = candidate, timeout = 6000))
+            if (!response.isNullOrEmpty()) break
+        }
         if (response.isNullOrEmpty()) {
-            val httpPort = SettingsManager.getHttpPort()
-            response = HttpUtil.getUrlContent(
-                UrlContentRequest(
-                    url = url,
-                    timeout = 5000,
-                    httpPort = httpPort,
-                    proxyUsername = proxyUsername,
-                    proxyPassword = proxyPassword
+            // When the VPN is on, local traffic may only be reachable through the app's proxy port.
+            for (candidate in candidates) {
+                response = HttpUtil.getUrlContent(
+                    UrlContentRequest(
+                        url = candidate,
+                        timeout = 6000,
+                        httpPort = httpPort,
+                        proxyUsername = proxyUsername,
+                        proxyPassword = proxyPassword
+                    )
                 )
-            )
-                ?: throw IllegalStateException("Failed to get response")
+                if (!response.isNullOrEmpty()) break
+            }
+        }
+        if (response.isNullOrEmpty()) {
+            throw IllegalStateException("Failed to get response")
         }
 
         val latestRelease = if (includePreRelease) {
@@ -129,29 +138,78 @@ object UpdateCheckerManager {
 
         val proxyUsername = SettingsManager.getSocksUsername()
         val proxyPassword = SettingsManager.getSocksPassword()
-        var downloaded = HttpUtil.downloadToFile(
-            UrlContentRequest(url = downloadUrl, timeout = 30000),
-            apkFile,
-            onProgress
-        )
-        if (!downloaded) {
+        val httpPort = SettingsManager.getHttpPort()
+        val candidates = AppConfig.GITHUB_MIRRORS.map { "$it$downloadUrl" } + downloadUrl
+
+        var ordered = rankDownloadCandidates(candidates, false, httpPort, proxyUsername, proxyPassword)
+        if (ordered.isEmpty()) {
+            ordered = rankDownloadCandidates(candidates, true, httpPort, proxyUsername, proxyPassword)
+        }
+        if (ordered.isEmpty()) {
+            ordered = candidates
+        }
+
+        var downloaded = false
+        for (candidate in ordered) {
             downloaded = HttpUtil.downloadToFile(
-                UrlContentRequest(
-                    url = downloadUrl,
-                    timeout = 30000,
-                    httpPort = SettingsManager.getHttpPort(),
-                    proxyUsername = proxyUsername,
-                    proxyPassword = proxyPassword
-                ),
+                UrlContentRequest(url = candidate, timeout = 30000),
                 apkFile,
                 onProgress
             )
+            if (downloaded) break
+            apkFile.delete()
+        }
+        if (!downloaded) {
+            for (candidate in ordered) {
+                downloaded = HttpUtil.downloadToFile(
+                    UrlContentRequest(
+                        url = candidate,
+                        timeout = 30000,
+                        httpPort = httpPort,
+                        proxyUsername = proxyUsername,
+                        proxyPassword = proxyPassword
+                    ),
+                    apkFile,
+                    onProgress
+                )
+                if (downloaded) break
+                apkFile.delete()
+            }
         }
 
         if (downloaded) apkFile else {
             apkFile.delete()
             null
         }
+    }
+
+    /**
+     * Probes every mirror in parallel and returns the reachable ones ordered by response time.
+     */
+    private suspend fun rankDownloadCandidates(
+        candidates: List<String>,
+        useProxy: Boolean,
+        httpPort: Int,
+        proxyUsername: String?,
+        proxyPassword: String?
+    ): List<String> = coroutineScope {
+        candidates.map { candidate ->
+            async(Dispatchers.IO) {
+                val elapsed = HttpUtil.probeUrl(
+                    UrlContentRequest(
+                        url = candidate,
+                        timeout = 5000,
+                        httpPort = if (useProxy) httpPort else 0,
+                        proxyUsername = if (useProxy) proxyUsername else null,
+                        proxyPassword = if (useProxy) proxyPassword else null
+                    )
+                )
+                candidate to elapsed
+            }
+        }.awaitAll()
+            .filter { it.second != null }
+            .sortedBy { it.second ?: Long.MAX_VALUE }
+            .map { it.first }
     }
 
     /**

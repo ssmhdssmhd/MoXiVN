@@ -143,6 +143,13 @@ object AppConfig {
     const val APP_PROMOTION_URL = "aHR0cHM6Ly85LjIzNDQ1Ni54eXovYWJjLmh0bWw="
     const val TG_CHANNEL_URL = "https://github.com/ssmhdssmhd/MoXiVN"
 
+    /** GitHub mirrors reachable from mainland China, used for app updates and raw node lists. */
+    val GITHUB_MIRRORS = listOf(
+        "https://gh-proxy.com/",
+        "https://ghproxy.net/",
+        "https://ghfast.top/"
+    )
+
     /** Built-in cloud node subscription. */
     const val CLOUD_SUB_URL = "https://asfn.awafuns.cn/api/nodes.json"
     const val CLOUD_SUB_REMARKS = "云端 1"
