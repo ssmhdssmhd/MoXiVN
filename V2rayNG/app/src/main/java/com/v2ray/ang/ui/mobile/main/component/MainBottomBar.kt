@@ -2,8 +2,12 @@ package com.v2ray.ang.ui.mobile.main.component
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,10 +15,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +32,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -43,9 +50,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
-import com.v2ray.ang.ui.mobile.compose.colorFabActive
-import com.v2ray.ang.ui.mobile.compose.colorFabInactiveDark
-import com.v2ray.ang.ui.mobile.compose.colorFabInactiveLight
+import com.v2ray.ang.ui.mobile.compose.LuxeTokens
 import com.v2ray.ang.ui.mobile.compose.liquidGlass
 import com.v2ray.ang.ui.mobile.main.MainAction
 import kotlinx.coroutines.launch
@@ -114,8 +119,9 @@ fun MainBottomBar(
                         .liquidGlass(
                             shape = CircleShape,
                             tint = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            tintAlpha = if (isDarkTheme) 0.62f else 0.68f,
-                            shadowElevation = 8.dp
+                            tintAlpha = if (isDarkTheme) 0.66f else 0.72f,
+                            shadowElevation = 12.dp,
+                            glow = if (isRunning) LuxeTokens.rose else LuxeTokens.violet
                         )
                         .clickable(onClick = { onAction(MainAction.TestCurrentServer) })
                 )
@@ -131,48 +137,97 @@ fun MainBottomBar(
                         // At most two lines of a fixed line height, shrinking the font if needed, so a longer
                         // message (for example a ping result in Persian) never makes the bar taller.
                         var fontSizeSp by remember(displayText) { mutableFloatStateOf(TEXT_MAX_SP) }
-                        Text(
-                            text = displayText,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = fontSizeSp.sp,
-                                lineHeight = (fontSizeSp * TEXT_LINE_HEIGHT_FACTOR).sp,
-                                lineHeightStyle = LineHeightStyle(
-                                    alignment = LineHeightStyle.Alignment.Center,
-                                    trim = LineHeightStyle.Trim.None
-                                )
-                            ),
-                            textAlign = TextAlign.Start,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            onTextLayout = { layout ->
-                                if (layout.hasVisualOverflow && fontSizeSp > TEXT_MIN_SP) {
-                                    fontSizeSp = (fontSizeSp - 1f).coerceAtLeast(TEXT_MIN_SP)
-                                }
-                            },
-                            modifier = Modifier.semantics { contentDescription = displayText }
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // Status jewel: glowing rose while connected, muted violet while idle.
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (isRunning) LuxeTokens.rose
+                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                                    )
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = displayText,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = fontSizeSp.sp,
+                                    lineHeight = (fontSizeSp * TEXT_LINE_HEIGHT_FACTOR).sp,
+                                    letterSpacing = 0.2.sp,
+                                    lineHeightStyle = LineHeightStyle(
+                                        alignment = LineHeightStyle.Alignment.Center,
+                                        trim = LineHeightStyle.Trim.None
+                                    )
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Start,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                onTextLayout = { layout ->
+                                    if (layout.hasVisualOverflow && fontSizeSp > TEXT_MIN_SP) {
+                                        fontSizeSp = (fontSizeSp - 1f).coerceAtLeast(TEXT_MIN_SP)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .semantics { contentDescription = displayText }
+                            )
+                        }
                     }
                 }
-                FloatingActionButton(
-                    onClick = {
-                        if (!isRunning) {
-                            scope.launch {
-                                rotationAnim.animateTo(
-                                    targetValue = 720f,
-                                    animationSpec = tween(durationMillis = 3000)
-                                )
-                            }
-                        }
-                        onAction(MainAction.ToggleService)
-                    },
+                Box(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(end = knobInset)
-                        .size(KNOB_SIZE),
-                    shape = CircleShape,
-                    containerColor = if (isRunning) colorFabActive
-                    else if (isDarkTheme) colorFabInactiveDark
-                    else colorFabInactiveLight
+                        .size(KNOB_SIZE)
+                        .then(
+                            if (isRunning) {
+                                Modifier
+                                    .shadow(
+                                        elevation = 18.dp,
+                                        shape = CircleShape,
+                                        ambientColor = LuxeTokens.rose.copy(alpha = 0.70f),
+                                        spotColor = LuxeTokens.magenta.copy(alpha = 0.55f)
+                                    )
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(
+                                                LuxeTokens.champagne,
+                                                LuxeTokens.rose,
+                                                LuxeTokens.magenta
+                                            )
+                                        )
+                                    )
+                            } else {
+                                Modifier
+                                    .clip(CircleShape)
+                                    .background(
+                                        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.92f)
+                                    )
+                                    .border(
+                                        width = 1.dp,
+                                        brush = LuxeTokens.iridescentBrush(isDarkTheme),
+                                        shape = CircleShape
+                                    )
+                            }
+                        )
+                        .clickable {
+                            if (!isRunning) {
+                                scope.launch {
+                                    rotationAnim.animateTo(
+                                        targetValue = 720f,
+                                        animationSpec = tween(durationMillis = 3000)
+                                    )
+                                }
+                            }
+                            onAction(MainAction.ToggleService)
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         painter = if (isRunning) painterResource(R.drawable.ic_stop_24dp)
@@ -180,7 +235,7 @@ fun MainBottomBar(
                         contentDescription = stringResource(
                             if (isRunning) R.string.acc_stop else R.string.acc_start
                         ),
-                        tint = Color.White,
+                        tint = if (isRunning) Color(0xFF2A1220) else MaterialTheme.colorScheme.primary,
                         modifier = Modifier
                             .size(24.dp)
                             .graphicsLayer { rotationZ = rotationAnim.value }

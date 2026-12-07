@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.Layout
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.entities.ServersCache
+import com.v2ray.ang.ui.mobile.compose.LuxeTokens
 import com.v2ray.ang.ui.mobile.compose.liquidGlass
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.StateFlow
@@ -84,7 +86,8 @@ fun GroupTabBar(
                 shape = CircleShape,
                 tint = if (dark) colors.surfaceContainerHigh else colors.surface,
                 tintAlpha = if (dark) 0.66f else 0.70f,
-                shadowElevation = 6.dp
+                shadowElevation = 8.dp,
+                glow = LuxeTokens.violet
             ),
         shape = CircleShape,
         color = Color.Transparent,
@@ -194,7 +197,20 @@ private fun GroupTabItem(
             .bringIntoViewRequester(bringIntoView)
             .onSizeChanged { size = it }
             .clip(CircleShape)
-            .background(if (selected) colors.primary.copy(alpha = 0.12f) else Color.Transparent)
+            .then(
+                if (selected) {
+                    Modifier.background(
+                        Brush.linearGradient(
+                            listOf(
+                                LuxeTokens.champagne.copy(alpha = 0.95f),
+                                LuxeTokens.rose.copy(alpha = 0.95f)
+                            )
+                        )
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.Center,
@@ -204,7 +220,7 @@ private fun GroupTabItem(
             text = group.remarks,
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Medium,
-            color = if (selected) colors.primary else colors.onSurfaceVariant,
+            color = if (selected) Color(0xFF2A1220) else colors.onSurfaceVariant,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis
@@ -215,14 +231,17 @@ private fun GroupTabItem(
                 modifier = Modifier
                     .defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
                     .clip(CircleShape)
-                    .background(if (selected) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.55f))
+                    .background(
+                        if (selected) Color(0xFF2A1220).copy(alpha = 0.22f)
+                        else colors.onSurfaceVariant.copy(alpha = 0.55f)
+                    )
                     .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = count.toString(),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
-                    color = if (selected) colors.onPrimary else colors.surface,
+                    color = if (selected) Color(0xFF2A1220) else colors.surface,
                     maxLines = 1
                 )
             }

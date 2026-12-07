@@ -6,6 +6,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -18,7 +19,9 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.v2ray.ang.AppConfig
@@ -29,78 +32,95 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 private val LightColor = lightColorScheme(
-    primary = Color(0xFF000000), // Black
+    primary = Color(0xFF8A2946), // Wine
     onPrimary = Color(0xFFFFFFFF), // White
-    primaryContainer = Color(0xFFE0E0E0), // Light Gray
-    onPrimaryContainer = Color(0xFF000000), // Black
-    secondary = Color(0xFFf97910), // Orange
+    primaryContainer = Color(0xFFF7D9E2), // Pale Rose
+    onPrimaryContainer = Color(0xFF3B0A1B), // Deep Wine
+    secondary = Color(0xFFA97328), // Bronze
     onSecondary = Color(0xFFFFFFFF), // White
-    secondaryContainer = Color(0xFFFFE8D6), // Pale Orange
-    onSecondaryContainer = Color(0xFF2B1700), // Dark Brown
-    tertiary = Color(0xFF009966), // Green
+    secondaryContainer = Color(0xFFF8E6CB), // Champagne
+    onSecondaryContainer = Color(0xFF3A2600), // Deep Bronze
+    tertiary = Color(0xFF4C6B8A), // Ice Blue
     onTertiary = Color(0xFFFFFFFF), // White
-    tertiaryContainer = Color(0xFFA0F2D0), // Light Green
-    onTertiaryContainer = Color(0xFF00201A), // Dark Teal
+    tertiaryContainer = Color(0xFFD8E9FA), // Pale Blue
+    onTertiaryContainer = Color(0xFF0A2438), // Deep Blue
     error = Color(0xFFBA1A1A), // Red
     errorContainer = Color(0xFFFFDAD6), // Light Red
     onError = Color(0xFFFFFFFF), // White
     onErrorContainer = Color(0xFF410002), // Dark Red
-    background = Color(0xFFFFFFFF), // White
-    onBackground = Color(0xFF1C1B1F), // Near Black
-    surface = Color(0xFFFFFFFF), // White
-    onSurface = Color(0xFF1C1B1F), // Near Black
-    surfaceVariant = Color(0xFFE7E0EC), // Light Purple Gray
-    onSurfaceVariant = Color(0xFF49454F), // Dark Gray
-    outline = Color(0xFF79747E), // Medium Gray
-    outlineVariant = Color(0xFFCAC4D0), // Light Gray
-    inverseSurface = Color(0xFF313033), // Dark Gray
-    inverseOnSurface = Color(0xFFF4EFF4), // Very Light Gray
-    inversePrimary = Color(0xFFC0C0C0), // Silver Gray
+    background = Color(0xFFFBF6F5), // Warm Pearl
+    onBackground = Color(0xFF211A1E), // Near Black
+    surface = Color(0xFFFFFBFA), // Warm White
+    onSurface = Color(0xFF211A1E), // Near Black
+    surfaceVariant = Color(0xFFEADFE3), // Muted Mauve
+    onSurfaceVariant = Color(0xFF5C5058), // Gray Mauve
+    outline = Color(0xFF8B7C86), // Mauve Gray
+    outlineVariant = Color(0xFFE0D2D8), // Pale Mauve
+    inverseSurface = Color(0xFF362F33), // Deep Gray
+    inverseOnSurface = Color(0xFFF9EFF1), // Pearl
+    inversePrimary = Color(0xFFE7C9A9), // Champagne
     scrim = Color(0xFF000000), // Black
-    surfaceTint = Color(0xFF000000), // Black
+    surfaceTint = Color(0xFF8A2946), // Wine
     surfaceContainerLowest = Color(0xFFFFFFFF), // White
-    surfaceContainerLow = Color(0xFFF7F7F7), // Very Light Gray
-    surfaceContainer = Color(0xFFF1F1F1), // Light Gray
-    surfaceContainerHigh = Color(0xFFEBEBEB), // Light Gray
-    surfaceContainerHighest = Color(0xFFE5E5E5), // Light Gray
+    surfaceContainerLow = Color(0xFFF9F0F1), // Pearl
+    surfaceContainer = Color(0xFFF5EAEC), // Pearl Mauve
+    surfaceContainerHigh = Color(0xFFF0E3E6), // Mauve
+    surfaceContainerHighest = Color(0xFFEADCE0), // Deep Mauve
 )
 
 private val DarkColor = darkColorScheme(
-    primary = Color(0xFFC0C0C0), // Silver Gray
-    onPrimary = Color(0xFF303030), // Dark Gray
-    primaryContainer = Color(0xFF474747), // Gray
-    onPrimaryContainer = Color(0xFFE0E0E0), // Light Gray
-    secondary = Color(0xFFf97910), // Orange
-    onSecondary = Color(0xFF4E2600), // Dark Brown
-    secondaryContainer = Color(0xFF6F3800), // Brown
-    onSecondaryContainer = Color(0xFFFFE8D6), // Pale Orange
-    tertiary = Color(0xFF83D6B5), // Mint Green
-    onTertiary = Color(0xFF00382E), // Dark Teal
-    tertiaryContainer = Color(0xFF005143), // Teal
-    onTertiaryContainer = Color(0xFFA0F2D0), // Light Green
+    primary = Color(0xFFE7C9A9), // Champagne
+    onPrimary = Color(0xFF2A1B10), // Espresso
+    primaryContainer = Color(0xFF3A2A3F), // Deep Plum
+    onPrimaryContainer = Color(0xFFF6E7D8), // Cream
+    secondary = Color(0xFFE9A0B4), // Rose
+    onSecondary = Color(0xFF3A1020), // Deep Rose
+    secondaryContainer = Color(0xFF4A2233), // Wine Plum
+    onSecondaryContainer = Color(0xFFFFD9E2), // Blush
+    tertiary = Color(0xFF9DC6E8), // Ice Blue
+    onTertiary = Color(0xFF082033), // Deep Blue
+    tertiaryContainer = Color(0xFF23405A), // Deep Ice
+    onTertiaryContainer = Color(0xFFD6EBFF), // Pale Ice
     error = Color(0xFFFFB4AB), // Light Red
     errorContainer = Color(0xFF93000A), // Dark Red
     onError = Color(0xFF690005), // Deep Red
     onErrorContainer = Color(0xFFFFDAD6), // Light Red
-    background = Color(0xFF1C1B1F), // Near Black
-    onBackground = Color(0xFFE6E1E5), // Light Gray
-    surface = Color(0xFF1C1B1F), // Near Black
-    onSurface = Color(0xFFE6E1E5), // Light Gray
-    surfaceVariant = Color(0xFF49454F), // Dark Gray
-    onSurfaceVariant = Color(0xFFCAC4D0), // Light Gray
-    outline = Color(0xFF938F99), // Grayish Purple
-    outlineVariant = Color(0xFF49454F), // Dark Gray
-    inverseSurface = Color(0xFFE6E1E5), // Light Gray
-    inverseOnSurface = Color(0xFF1C1B1F), // Near Black
-    inversePrimary = Color(0xFF000000), // Black
+    background = Color(0xFF08060C), // Ink
+    onBackground = Color(0xFFF2E9EF), // Pearl
+    surface = Color(0xFF0F0A14), // Deep Plum
+    onSurface = Color(0xFFF2E9EF), // Pearl
+    surfaceVariant = Color(0xFF2A2230), // Mauve Shadow
+    onSurfaceVariant = Color(0xFFC6B8C6), // Dusty Mauve
+    outline = Color(0xFF8E7F90), // Mauve Gray
+    outlineVariant = Color(0xFF3A3140), // Dark Mauve
+    inverseSurface = Color(0xFFF2E9EF), // Pearl
+    inverseOnSurface = Color(0xFF0F0A14), // Deep Plum
+    inversePrimary = Color(0xFF8A2946), // Wine
     scrim = Color(0xFF000000), // Black
-    surfaceTint = Color(0xFFC0C0C0), // Silver Gray
-    surfaceContainerLowest = Color(0xFF0F0F12), // Near Black
-    surfaceContainerLow = Color(0xFF1A191D), // Dark Gray
-    surfaceContainer = Color(0xFF1E1D21), // Dark Gray
-    surfaceContainerHigh = Color(0xFF282729), // Dark Gray
-    surfaceContainerHighest = Color(0xFF333234), // Dark Gray
+    surfaceTint = Color(0xFFE7C9A9), // Champagne
+    surfaceContainerLowest = Color(0xFF060409), // Ink
+    surfaceContainerLow = Color(0xFF120D18), // Deep Plum
+    surfaceContainer = Color(0xFF17111D), // Plum
+    surfaceContainerHigh = Color(0xFF201826), // Lifted Plum
+    surfaceContainerHighest = Color(0xFF2B2133), // High Plum
 )
+
+private val LuxeTypography = Typography().let { base ->
+    base.copy(
+        headlineSmall = base.headlineSmall.copy(
+            fontFamily = FontFamily.Serif,
+            letterSpacing = 0.4.sp
+        ),
+        titleLarge = base.titleLarge.copy(
+            fontFamily = FontFamily.Serif,
+            letterSpacing = 0.6.sp
+        ),
+        titleMedium = base.titleMedium.copy(
+            fontFamily = FontFamily.Serif,
+            letterSpacing = 0.4.sp
+        )
+    )
+}
 
 // Semantic Colors
 val colorPing = Color(0xFF009966) // Green
@@ -119,7 +139,7 @@ object ThemeManager {
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
 
     private val _dynamicColorEnabled = MutableStateFlow(
-        MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, true)
+        MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)
     )
     val dynamicColorEnabled: StateFlow<Boolean> = _dynamicColorEnabled.asStateFlow()
 
@@ -137,7 +157,7 @@ object ThemeManager {
         _themeMode.value =
             MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT, "0") ?: "0"
         _dynamicColorEnabled.value =
-            MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, true)
+            MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)
     }
 }
 
@@ -185,7 +205,8 @@ fun AppTheme(
         LocalAppNotification provides AppNotificationManager
     ) {
         MaterialTheme(
-            colorScheme = colorScheme
+            colorScheme = colorScheme,
+            typography = LuxeTypography
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 AppNotificationBridge()

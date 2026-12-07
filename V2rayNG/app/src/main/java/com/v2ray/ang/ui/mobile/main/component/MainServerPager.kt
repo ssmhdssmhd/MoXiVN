@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -59,6 +60,7 @@ import com.v2ray.ang.extension.nullIfBlank
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.ui.mobile.compose.ReorderableGridItem
 import com.v2ray.ang.ui.mobile.compose.ReorderableListItem
+import com.v2ray.ang.ui.mobile.compose.LuxeTokens
 import com.v2ray.ang.ui.mobile.compose.colorConfigType
 import com.v2ray.ang.ui.mobile.compose.colorPing
 import com.v2ray.ang.ui.mobile.compose.colorPingRed
@@ -391,14 +393,18 @@ private fun ServerListItem(
     } else {
         null
     }
+    val accent = LuxeTokens.accentFor(row.guid)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp)
             .liquidGlass(
-                shape = RoundedCornerShape(18.dp),
-                tintAlpha = 0.55f,
-                shadowElevation = 2.dp
+                shape = RoundedCornerShape(20.dp),
+                tint = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surface,
+                tintAlpha = if (isSelected) 0.55f else 0.50f,
+                shadowElevation = if (isSelected) 10.dp else 4.dp,
+                glow = if (isSelected) accent else null
             )
             .height(IntrinsicSize.Min)
             .semantics {
@@ -408,23 +414,27 @@ private fun ServerListItem(
             }
             .clickable { actions.select(row.guid) }
     ) {
+        // A jewel-toned spine, one accent per server, so the list glows with varied colours.
         Box(
             Modifier
                 .width(10.dp)
-                .fillMaxHeight()
+                .fillMaxHeight(),
+            contentAlignment = Alignment.Center
         ) {
-            if (isSelected) {
-                Row {
-                    Spacer(Modifier.width(6.dp))
-                    Box(
-                        Modifier
-                            .width(4.dp)
-                            .fillMaxHeight()
-                            .padding(vertical = 10.dp)
-                            .background(MaterialTheme.colorScheme.primary)
+            Box(
+                Modifier
+                    .width(if (isSelected) 4.dp else 3.dp)
+                    .fillMaxHeight(if (isSelected) 0.62f else 0.42f)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                accent.copy(alpha = if (isSelected) 1f else 0.45f),
+                                accent.copy(alpha = if (isSelected) 0.35f else 0.10f)
+                            )
+                        )
                     )
-                }
-            }
+            )
         }
 
         Column(
