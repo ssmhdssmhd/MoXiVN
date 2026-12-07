@@ -145,20 +145,31 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
      * Creates the built-in "云端 1" subscription when missing, then syncs it from the cloud source.
      */
     fun syncCloudSubscription() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL, AppConfig.CLOUD_SUB_REMARKS)
+    }
+
+    /**
+     * Creates the built-in "云端 2" subscription when missing, then syncs the GitHub free-node list.
+     */
+    fun syncCloudSubscription2() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL_2, AppConfig.CLOUD_SUB_REMARKS_2)
+    }
+
+    private fun syncCloudSubscription(url: String, remarks: String) {
         val existing = MmkvManager.decodeSubscriptions()
-            .firstOrNull { it.subscription.url == AppConfig.CLOUD_SUB_URL }
+            .firstOrNull { it.subscription.url == url }
         val subId = existing?.guid ?: run {
             MmkvManager.encodeSubscription(
                 "",
                 SubscriptionItem(
-                    remarks = AppConfig.CLOUD_SUB_REMARKS,
-                    url = AppConfig.CLOUD_SUB_URL,
+                    remarks = remarks,
+                    url = url,
                     autoUpdate = true,
                     updateInterval = 360,
                 )
             )
             MmkvManager.decodeSubscriptions()
-                .firstOrNull { it.subscription.url == AppConfig.CLOUD_SUB_URL }?.guid
+                .firstOrNull { it.subscription.url == url }?.guid
         }
         if (subId == null) {
             toastError(R.string.toast_failure)

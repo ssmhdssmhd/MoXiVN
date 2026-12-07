@@ -146,6 +146,11 @@ object AppConfig {
     /** Built-in cloud node subscription. */
     const val CLOUD_SUB_URL = "https://asfn.awafuns.cn/api/nodes.json"
     const val CLOUD_SUB_REMARKS = "云端 1"
+
+    /** Public free-node collection maintained on GitHub. */
+    const val CLOUD_SUB_URL_2 =
+        "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/v2ray.txt"
+    const val CLOUD_SUB_REMARKS_2 = "云端 2"
     const val DELAY_TEST_URL = "https://www.gstatic.com/generate_204"
     const val DELAY_TEST_URL2 = "https://www.google.com/generate_204"
     const val OBSERVATORY_LEAST_PING_INTERVAL = "3m"

@@ -600,4 +600,5 @@
     <string name="action_clear">Xoá</string>
     <string name="connection_connected_tv">Đã kết nối</string>
     <string name="cloud_sync_1">Cloud 1 Sync</string>
+    <string name="cloud_sync_2">Cloud 2 Sync</string>
 </resources>

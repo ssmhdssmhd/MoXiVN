@@ -212,6 +212,12 @@ class MainViewModel(
     private val testRequests = MainTestRequests()
     private var bulkTestJob: Job? = null
 
+    // Startup latency pass: every group is tested once, then sorted by the measured delay.
+    private val startupTestQueue = ArrayDeque<String>()
+    @Volatile
+    private var autoTestGroupId: String? = null
+    private var startupTestScheduled = false
+
     private val initialPageReady = CompletableDeferred<Unit>()
 
     internal suspend fun awaitInitialProfilePage() = initialPageReady.await()
@@ -285,6 +291,7 @@ class MainViewModel(
                 if (testRequests.completeBulk(event.requestId) != null) {
                     cancelPendingTestResults()
                     resetTestStatus()
+                    abortStartupLatencyTest()
                 }
             }
 
@@ -438,6 +445,7 @@ class MainViewModel(
                 delay(32)
                 initAssets()
                 syncSubscriptions()
+                scheduleStartupLatencyTest()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -950,9 +958,22 @@ class MainViewModel(
     }
 
     fun testAllRealPing(onlyTcp: Boolean = false) {
+        abortStartupLatencyTest()
+        startBulkTest(
+            groupId = uiState.value.selectedGroupId,
+            servers = currentServers(),
+            onlyTcp = onlyTcp,
+            visibleOnly = uiState.value.searchQuery.isNotEmpty()
+        )
+    }
+
+    private fun startBulkTest(
+        groupId: String,
+        servers: List<ServersCache>,
+        onlyTcp: Boolean,
+        visibleOnly: Boolean
+    ) {
         cancelAllPing()
-        val groupId = uiState.value.selectedGroupId
-        val servers = currentServers()
         if (servers.isEmpty()) {
             return
         }
@@ -973,7 +994,7 @@ class MainViewModel(
         val message = TestServiceMessage(
             key = AppConfig.MSG_MEASURE_CONFIG_START,
             subscriptionId = groupId,
-            serverGuids = if (uiState.value.searchQuery.isNotEmpty()) serverGuids else emptyList(),
+            serverGuids = if (visibleOnly) serverGuids else emptyList(),
             onlyTcp = onlyTcp
         )
         _uiState.update {
@@ -999,6 +1020,49 @@ class MainViewModel(
         }
     }
 
+    /**
+     * Runs once per process start: measures real latency for every group in the background and
+     * sorts each group as soon as its results are in, so the fastest node sits on top.
+     */
+    private fun scheduleStartupLatencyTest() {
+        if (startupTestScheduled) return
+        startupTestScheduled = true
+        viewModelScope.launch {
+            delay(STARTUP_LATENCY_TEST_DELAY_MS)
+            if (uiState.value.isTesting) return@launch
+            startupTestQueue.clear()
+            startupTestQueue.addAll(uiState.value.groups.map { it.id }.filter { it.isNotEmpty() })
+            startNextStartupLatencyTest()
+        }
+    }
+
+    private fun startNextStartupLatencyTest() {
+        if (autoTestGroupId != null) return
+        val groupId = startupTestQueue.removeFirstOrNull() ?: return
+        autoTestGroupId = groupId
+        viewModelScope.launch(ioDispatcher) {
+            val servers = loadGroup(groupId)
+            withContext(Dispatchers.Main.immediate) {
+                if (servers.isEmpty()) {
+                    autoTestGroupId = null
+                    startNextStartupLatencyTest()
+                } else {
+                    startBulkTest(
+                        groupId = groupId,
+                        servers = servers,
+                        onlyTcp = false,
+                        visibleOnly = false
+                    )
+                }
+            }
+        }
+    }
+
+    private fun abortStartupLatencyTest() {
+        startupTestQueue.clear()
+        autoTestGroupId = null
+    }
+
     private fun cancelPendingTestResults() {
         testResultFlushJob?.cancel()
         testResultFlushJob = null
@@ -1012,11 +1076,22 @@ class MainViewModel(
     }
 
     private fun onTestsFinished(requestId: String) {
-        if (testRequests.completeBulk(requestId) == null) return
+        val request = testRequests.completeBulk(requestId) ?: return
         resetTestStatus()
         viewModelScope.launch(ioDispatcher) {
             cacheMutex.withLock { groupDataCache.clear() }
+            // The startup pass sorts each group as soon as its own results arrive, then moves on.
+            val isStartupGroup = request.groupId == autoTestGroupId
+            if (isStartupGroup) {
+                autoTestGroupId = null
+                sortByTestResultsForSub(request.groupId)
+            }
             reloadAllGroups(_uiState.value.groups.map { it.id })
+            if (isStartupGroup) {
+                withContext(Dispatchers.Main.immediate) {
+                    startNextStartupLatencyTest()
+                }
+            }
         }
     }
 
@@ -1201,5 +1276,6 @@ class MainViewModel(
     private companion object {
         const val SEARCH_QUERY_KEY = "main_search_query"
         const val TEST_RESULT_FLUSH_INTERVAL_MS = 500L
+        const val STARTUP_LATENCY_TEST_DELAY_MS = 1200L
     }
 }

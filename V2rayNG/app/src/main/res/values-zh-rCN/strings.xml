@@ -600,4 +600,5 @@
     <string name="action_clear">清除</string>
     <string name="connection_connected_tv">已连接</string>
     <string name="cloud_sync_1">云端 1 同步</string>
+    <string name="cloud_sync_2">云端 2 同步</string>
 </resources>
