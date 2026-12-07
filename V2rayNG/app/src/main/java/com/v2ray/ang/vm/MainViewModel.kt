@@ -30,7 +30,6 @@ import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
-import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionUpdater
@@ -191,13 +190,6 @@ class MainViewModel(
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
-
-    data class PreConnectSync(val completed: Int, val total: Int)
-
-    private val _preConnectSync = MutableStateFlow<PreConnectSync?>(null)
-    val preConnectSync: StateFlow<PreConnectSync?> = _preConnectSync.asStateFlow()
-    private var preConnectSyncJob: Job? = null
-    private var preConnectOnReady: (() -> Unit)? = null
 
     // ---------- Keyword filtering ----------
     private var filterJob: Job? = null
@@ -963,59 +955,6 @@ class MainViewModel(
                 else if (it.isRunning) MainStatus.Connected else MainStatus.Disconnected
             )
         }
-    }
-
-    /**
-     * Refreshes every enabled subscription before the user connects, so an expired free node is
-     * replaced instead of being dialled. The caller starts the service when [onReady] fires.
-     */
-    fun updateSubscriptionsBeforeConnect(onReady: () -> Unit) {
-        if (preConnectSyncJob?.isActive == true) return
-        preConnectOnReady = onReady
-        preConnectSyncJob = viewModelScope.launch {
-            val subscriptions = withContext(ioDispatcher) {
-                MmkvManager.decodeSubscriptions()
-            }.filter { it.subscription.enabled && it.subscription.url.isNotEmpty() }
-            if (subscriptions.isEmpty()) {
-                preConnectOnReady = null
-                onReady()
-                return@launch
-            }
-            _preConnectSync.value = PreConnectSync(0, subscriptions.size)
-            var changed = false
-            withContext(ioDispatcher) {
-                subscriptions.forEachIndexed { index, cache ->
-                    try {
-                        val result = AngConfigManager.updateConfigViaSub(cache)
-                        if (result.configCount > 0) changed = true
-                    } catch (e: Exception) {
-                        LogUtil.e(
-                            AppConfig.TAG,
-                            "Failed to update subscription before connect: ${cache.guid}",
-                            e
-                        )
-                    }
-                    _preConnectSync.value = PreConnectSync(index + 1, subscriptions.size)
-                }
-            }
-            if (changed) {
-                SettingsChangeManager.makeSetupGroupTab()
-                setupGroupTab(forceRefresh = true).join()
-            }
-            _preConnectSync.value = null
-            preConnectOnReady = null
-            onReady()
-        }
-    }
-
-    /** Skips the pre-connect refresh and connects with the cached node list. */
-    fun cancelPreConnectSync() {
-        val callback = preConnectOnReady
-        preConnectSyncJob?.cancel()
-        preConnectSyncJob = null
-        preConnectOnReady = null
-        _preConnectSync.value = null
-        callback?.invoke()
     }
 
     fun testAllRealPing(onlyTcp: Boolean = false) {
