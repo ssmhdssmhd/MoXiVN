@@ -187,6 +187,11 @@
     <!-- Preferences -->
     <string name="title_settings">الإعدادات</string>
     <string name="title_advanced">إعدادات متقدمة</string>
+    <string name="title_api_settings">إعدادات API</string>
+    <string name="title_pref_enable_builtin_cloud">تفعيل السحابة المضمنة</string>
+    <string name="summary_pref_enable_builtin_cloud">إظهار مصادر السحابة المضمنة وفئات البلدان.</string>
+    <string name="cloud_country_filter">البلد</string>
+    <string name="cloud_country_all">كل البلدان</string>
     <string name="title_core_settings">إعدادات النواة</string>
     <string name="title_vpn_settings">إعدادات VPN</string>
     <string name="title_pref_per_app_proxy">الوكيل لكل تطبيق</string>

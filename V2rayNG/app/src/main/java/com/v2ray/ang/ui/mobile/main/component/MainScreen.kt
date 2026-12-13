@@ -1,19 +1,26 @@
 package com.v2ray.ang.ui.mobile.main.component
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,8 +39,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.ui.mobile.compose.GlassBackground
 import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
@@ -69,6 +78,7 @@ fun MainScreen(
     var showDelDuplicateConfirm by remember { mutableStateOf(false) }
     var showDelInvalidConfirm by remember { mutableStateOf(false) }
     var showSubscriptionUpdateDialog by remember { mutableStateOf(false) }
+    var showCountryMenu by remember { mutableStateOf(false) }
     var showRemoveConfirm by rememberSaveable(stateSaver = ServerDeleteTarget.Saver) {
         mutableStateOf<ServerDeleteTarget?>(null)
     }
@@ -230,6 +240,44 @@ fun MainScreen(
                                     }
                                 }
                             )
+                        }
+                        if (uiState.selectedGroupId in uiState.cloudGroupIds && uiState.cloudCountries.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                Box {
+                                    val selectedCountry = uiState.cloudCountries
+                                        .firstOrNull { it.code == uiState.selectedCloudCountryCode }
+                                    TextButton(onClick = { showCountryMenu = true }) {
+                                        Text(
+                                            "${stringResource(R.string.cloud_country_filter)}: " +
+                                                (selectedCountry?.name ?: stringResource(R.string.cloud_country_all))
+                                        )
+                                    }
+                                    DropdownMenu(
+                                        expanded = showCountryMenu,
+                                        onDismissRequest = { showCountryMenu = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.cloud_country_all)) },
+                                            onClick = {
+                                                showCountryMenu = false
+                                                mainViewModel.selectCloudCountry("")
+                                            }
+                                        )
+                                        uiState.cloudCountries.forEach { country ->
+                                            DropdownMenuItem(
+                                                text = { Text(country.name) },
+                                                onClick = {
+                                                    showCountryMenu = false
+                                                    mainViewModel.selectCloudCountry(country.code)
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
 
                         HorizontalPager(

@@ -187,6 +187,11 @@
     <!-- Preferences -->
     <string name="title_settings">设置</string>
     <string name="title_advanced">进阶设置</string>
+    <string name="title_api_settings">API 设置</string>
+    <string name="title_pref_enable_builtin_cloud">启用内置云端</string>
+    <string name="summary_pref_enable_builtin_cloud">显示内置云端来源和国家分类。</string>
+    <string name="cloud_country_filter">国家</string>
+    <string name="cloud_country_all">全部国家</string>
     <string name="title_core_settings">核心设置</string>
     <string name="title_vpn_settings">VPN 设置</string>
     <string name="title_pref_per_app_proxy">分应用代理</string>

@@ -42,15 +42,17 @@ object SubscriptionUpdater {
                 ExistingPeriodicWorkPolicy.KEEP
             }
 
-        MmkvManager.decodeSubscriptions()
-            .filter { it.subscription.autoUpdate && it.subscription.url.isNotEmpty() }
-            .forEach { sub ->
-                scheduleOne(
-                    context = context,
-                    subId = sub.guid,
-                    existingWorkPolicy = existingWorkPolicy
+        MmkvManager.decodeSubscriptions().forEach { sub ->
+            if (!AppConfig.shouldShowCloudSubscription(
+                    sub.subscription.url,
+                    MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
                 )
+            ) {
+                cancelOne(context, sub.guid)
+            } else if (sub.subscription.autoUpdate && sub.subscription.url.isNotEmpty()) {
+                scheduleOne(context, sub.guid, existingWorkPolicy)
             }
+        }
         LogUtil.i(
             AppConfig.TAG,
             "SubscriptionUpdater: sync complete forceReschedule=$forceReschedule"

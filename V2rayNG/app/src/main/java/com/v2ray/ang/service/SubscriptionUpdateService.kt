@@ -115,6 +115,13 @@ class SubscriptionUpdateService : Service() {
 
     private suspend fun updateSingle(subId: String, forcedUpdate: Boolean) {
         val subItem = MmkvManager.decodeSubscription(subId) ?: return
+        if (!AppConfig.shouldShowCloudSubscription(
+                subItem.url,
+                MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
+            )
+        ) {
+            return
+        }
         if (!subItem.enabled || subItem.url.isEmpty()) {
             return
         }

@@ -187,6 +187,11 @@
     <!-- Preferences -->
     <string name="title_settings">সেটিংস</string>
     <string name="title_advanced">এডভান্সড সেটিংস</string>
+    <string name="title_api_settings">API সেটিংস</string>
+    <string name="title_pref_enable_builtin_cloud">অন্তর্নির্মিত ক্লাউড চালু করুন</string>
+    <string name="summary_pref_enable_builtin_cloud">অন্তর্নির্মিত ক্লাউড উৎস ও দেশের বিভাগ দেখান।</string>
+    <string name="cloud_country_filter">দেশ</string>
+    <string name="cloud_country_all">সব দেশ</string>
     <string name="title_core_settings">কোর সেটিংস</string>
     <string name="title_vpn_settings">VPN সেটিংস</string>
     <string name="title_pref_per_app_proxy">প্রতি-অ্যাপ প্রক্সি</string>

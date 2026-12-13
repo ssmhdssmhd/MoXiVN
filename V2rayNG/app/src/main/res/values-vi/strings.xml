@@ -187,6 +187,11 @@
     <!-- Preferences -->
     <string name="title_settings">Cài đặt</string>
     <string name="title_advanced">Cài đặt nâng cao</string>
+    <string name="title_api_settings">Cài đặt API</string>
+    <string name="title_pref_enable_builtin_cloud">Bật cloud tích hợp</string>
+    <string name="summary_pref_enable_builtin_cloud">Hiển thị nguồn cloud tích hợp và danh mục quốc gia.</string>
+    <string name="cloud_country_filter">Quốc gia</string>
+    <string name="cloud_country_all">Tất cả quốc gia</string>
     <string name="title_core_settings">Cài đặt lõi</string>
     <string name="title_vpn_settings">Cài đặt VPN</string>
     <string name="title_pref_per_app_proxy">Proxy theo từng ứng dụng</string>

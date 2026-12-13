@@ -30,6 +30,7 @@ import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
+import com.v2ray.ang.handler.CloudCountryClassifier
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionUpdater
@@ -65,6 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.regex.PatternSyntaxException
 
@@ -184,6 +186,7 @@ class MainViewModel(
         MainUiState(
             selectedGroupId = getSelectedSubscriptionId(),
             selectedGuid = getSelectServer(),
+            selectedCloudCountryCode = MmkvManager.decodeSettingsString(AppConfig.PREF_CLOUD_COUNTRY).orEmpty(),
             confirmRemove = getConfirmRemove(),
             doubleColumnDisplay = getDoubleColumnDisplay(),
             searchQuery = savedStateHandle[SEARCH_QUERY_KEY] ?: ""
@@ -385,8 +388,35 @@ class MainViewModel(
     private fun mutableServerGroupState(groupId: String): MutableStateFlow<ServerGroupUiState> =
         groupUiFlows.computeIfAbsent(groupId) { MutableStateFlow(ServerGroupUiState()) }
 
-    private fun currentServers(): List<ServersCache> =
-        mutableServerGroupState(uiState.value.selectedGroupId).value.servers
+    private fun currentServers(): List<ServersCache> {
+        val state = uiState.value
+        val servers = mutableServerGroupState(state.selectedGroupId).value.servers
+        return if (state.selectedGroupId !in state.cloudGroupIds || state.selectedCloudCountryCode.isEmpty()) {
+            servers
+        } else {
+            servers.filter {
+                CloudCountryClassifier.matchesCountry(it.profile.remarks, state.selectedCloudCountryCode)
+            }
+        }
+    }
+
+    fun selectCloudCountry(code: String) {
+        val state = uiState.value
+        if (code.isNotEmpty() && state.cloudCountries.none { it.code == code }) return
+        viewModelScope.launch(ioDispatcher) {
+            if (!MmkvManager.encodeSettings(AppConfig.PREF_CLOUD_COUNTRY, code)) {
+                LogUtil.e(AppConfig.TAG, "Failed to save cloud country selection")
+                withContext(Dispatchers.Main.immediate) {
+                    toastError(R.string.toast_failure)
+                }
+                return@launch
+            }
+            _uiState.update { it.copy(selectedCloudCountryCode = code) }
+            state.cloudGroupIds.forEach { groupId ->
+                updateGroupUi(groupId, mutableServerGroupState(groupId).value.servers)
+            }
+        }
+    }
 
     // ---------- Action handler ----------
     fun onAction(action: MainAction) {
@@ -444,7 +474,11 @@ class MainViewModel(
                 initialPageReady.await()
                 delay(32)
                 initAssets()
+                withContext(ioDispatcher) {
+                    AngConfigManager.updateConfigViaSubAll()
+                }
                 syncSubscriptions()
+                setupGroupTab(forceRefresh = true).join()
                 scheduleStartupLatencyTest()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -511,10 +545,21 @@ class MainViewModel(
     private fun updateGroupUi(groupId: String, servers: List<ServersCache>) {
         val keyword = uiState.value.searchQuery.trim()
         val filteredServers = applyKeywordFilter(servers, keyword)
+        val state = uiState.value
+        val countryFilteredServers = if (
+            groupId in state.cloudGroupIds && state.selectedCloudCountryCode.isNotEmpty()
+        ) {
+            filteredServers.filter {
+                CloudCountryClassifier.matchesCountry(it.profile.remarks, state.selectedCloudCountryCode)
+            }
+        } else {
+            filteredServers
+        }
         mutableServerGroupState(groupId).value = ServerGroupUiState(
             servers = filteredServers,
-            rows = buildServerRows(groupId, filteredServers),
-            isFiltered = keyword.isNotEmpty()
+            rows = buildServerRows(groupId, countryFilteredServers),
+            isFiltered = keyword.isNotEmpty() ||
+                (groupId in state.cloudGroupIds && state.selectedCloudCountryCode.isNotEmpty())
         )
     }
 
@@ -573,7 +618,30 @@ class MainViewModel(
                 if (forceRefresh) {
                     cacheMutex.withLock { groupDataCache.clear() }
                 }
-                val groups = getSubscriptions().map {
+                val subscriptions = getSubscriptions()
+                val cloudGroupIds = subscriptions
+                    .filter { AppConfig.isBuiltinCloudSubscriptionUrl(it.subscription.url) }
+                    .mapTo(HashSet()) { it.guid }
+                val cloudCountries = if (cloudGroupIds.isEmpty()) {
+                    emptyList()
+                } else {
+                    val nodeNames = cloudGroupIds
+                        .flatMap(MmkvManager::decodeServerList)
+                        .mapNotNull { MmkvManager.decodeServerConfig(it)?.remarks }
+                    CloudCountryClassifier.countriesFromNodeNames(
+                        nodeNames,
+                        app.resources.configuration.locales[0] ?: Locale.getDefault()
+                    )
+                }
+                val selectedCountry = uiState.value.selectedCloudCountryCode
+                    .takeIf { code -> code.isNotEmpty() && cloudCountries.any { it.code == code } }
+                    .orEmpty()
+                if (selectedCountry != uiState.value.selectedCloudCountryCode) {
+                    if (!MmkvManager.encodeSettings(AppConfig.PREF_CLOUD_COUNTRY, selectedCountry)) {
+                        LogUtil.e(AppConfig.TAG, "Failed to clear unavailable cloud country selection")
+                    }
+                }
+                val groups = subscriptions.map {
                     GroupMapItem(
                         id = it.guid,
                         remarks = it.subscription.remarks,
@@ -588,6 +656,9 @@ class MainViewModel(
                 _uiState.update {
                     it.copy(
                         groups = groups,
+                        cloudGroupIds = cloudGroupIds,
+                        cloudCountries = cloudCountries,
+                        selectedCloudCountryCode = selectedCountry,
                         selectedGroupId = selectedGroup,
                         selectedGuid = getSelectServer(),
                     )
@@ -1199,6 +1270,8 @@ class MainViewModel(
 
     private fun getSubscriptions(): List<SubscriptionCache> {
         val result = mutableListOf<SubscriptionCache>()
+        val builtinCloudEnabled =
+            MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_GROUP_ALL_DISPLAY)) {
             result += SubscriptionCache(
                 guid = "",
@@ -1207,13 +1280,24 @@ class MainViewModel(
                 }
             )
         }
-        result += MmkvManager.decodeSubscriptions()
+        result += MmkvManager.decodeSubscriptions().filter { subscription ->
+            AppConfig.shouldShowCloudSubscription(subscription.subscription.url, builtinCloudEnabled)
+        }
         return result
     }
 
     private fun getServerGuidList(groupId: String): List<String> =
         if (groupId.isEmpty()) {
-            MmkvManager.decodeAllServerList()
+            val hiddenCloudIds = if (MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)) {
+                emptySet()
+            } else {
+                MmkvManager.decodeSubscriptions()
+                    .filter { AppConfig.isBuiltinCloudSubscriptionUrl(it.subscription.url) }
+                    .mapTo(HashSet()) { it.guid }
+            }
+            MmkvManager.decodeAllServerList().filter { guid ->
+                MmkvManager.decodeServerConfig(guid)?.subscriptionId !in hiddenCloudIds
+            }
         } else {
             MmkvManager.decodeServerList(groupId)
         }

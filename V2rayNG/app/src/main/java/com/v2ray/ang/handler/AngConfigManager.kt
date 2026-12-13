@@ -483,6 +483,14 @@ object AngConfigManager {
      */
     fun updateConfigViaSub(it: SubscriptionCache): SubscriptionUpdateResult {
         try {
+            if (!AppConfig.shouldShowCloudSubscription(
+                    it.subscription.url,
+                    MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
+                )
+            ) {
+                return SubscriptionUpdateResult(skipCount = 1)
+            }
+
             // Check if disabled
             if (!it.subscription.enabled) {
                 return SubscriptionUpdateResult(skipCount = 1)

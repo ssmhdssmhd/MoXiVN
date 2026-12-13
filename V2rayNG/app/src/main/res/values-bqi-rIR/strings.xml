@@ -187,6 +187,11 @@
     <!-- Preferences -->
     <string name="title_settings">سامووا</string>
     <string name="title_advanced">سامووا پؽش رئڌه</string>
+    <string name="title_api_settings">تنظیمات API</string>
+    <string name="title_pref_enable_builtin_cloud">ابر داخلی فعال بئه</string>
+    <string name="summary_pref_enable_builtin_cloud">منابع ابر داخلی و دسته‌بندی کشورها نمایان بئه.</string>
+    <string name="cloud_country_filter">کشور</string>
+    <string name="cloud_country_all">همه کشورها</string>
     <string name="title_core_settings">سامووا هسته</string>
     <string name="title_vpn_settings">سامووا VPN</string>
     <string name="title_pref_per_app_proxy">پروکسی و ری برنومه</string>

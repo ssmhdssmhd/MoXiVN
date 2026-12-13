@@ -187,6 +187,11 @@
     <!-- Preferences -->
     <string name="title_settings">تنظیمات</string>
     <string name="title_advanced">تنظیمات پیشرفته</string>
+    <string name="title_api_settings">تنظیمات API</string>
+    <string name="title_pref_enable_builtin_cloud">فعال‌سازی ابر داخلی</string>
+    <string name="summary_pref_enable_builtin_cloud">نمایش منابع ابر داخلی و دسته‌بندی کشورها.</string>
+    <string name="cloud_country_filter">کشور</string>
+    <string name="cloud_country_all">همه کشورها</string>
     <string name="title_core_settings">تنظیمات هسته</string>
     <string name="title_vpn_settings">تنظیمات VPN</string>
     <string name="title_pref_per_app_proxy">پروکسی به تفکیک برنامه</string>

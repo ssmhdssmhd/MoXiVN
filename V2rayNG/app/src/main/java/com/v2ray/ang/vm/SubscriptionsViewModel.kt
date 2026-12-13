@@ -170,6 +170,13 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
     }
 
     private fun syncCloudSubscription(url: String, remarks: String) {
+        if (!AppConfig.shouldShowCloudSubscription(
+                url,
+                MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
+            )
+        ) {
+            return
+        }
         val existing = MmkvManager.decodeSubscriptions()
             .firstOrNull { it.subscription.url == url }
         val subId = existing?.guid ?: run {

@@ -187,6 +187,11 @@
     <!-- Preferences -->
     <string name="title_settings">Configurações</string>
     <string name="title_advanced">Configurações avançadas</string>
+    <string name="title_api_settings">Configurações de API</string>
+    <string name="title_pref_enable_builtin_cloud">Ativar nuvem integrada</string>
+    <string name="summary_pref_enable_builtin_cloud">Mostrar fontes de nuvem integradas e categorias por país.</string>
+    <string name="cloud_country_filter">País</string>
+    <string name="cloud_country_all">Todos os países</string>
     <string name="title_core_settings">Configurações do núcleo</string>
     <string name="title_vpn_settings">Configurações de VPN</string>
     <string name="title_pref_per_app_proxy">Proxy por app</string>

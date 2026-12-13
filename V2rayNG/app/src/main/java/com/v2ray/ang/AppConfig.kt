@@ -94,6 +94,8 @@ object AppConfig {
     const val PREF_AUTO_REMOVE_INVALID_AFTER_TEST = "pref_auto_remove_invalid_after_test"
     const val PREF_AUTO_SORT_AFTER_TEST = "pref_auto_sort_after_test"
     const val PREF_REAL_PING_CONCURRENCY = "pref_real_ping_concurrency"
+    const val PREF_ENABLE_BUILTIN_CLOUD = "pref_enable_builtin_cloud"
+    const val PREF_CLOUD_COUNTRY = "pref_cloud_country"
 
     /** Cache keys. */
     const val CACHE_SUBSCRIPTION_ID = "cache_subscription_id"
@@ -166,6 +168,19 @@ object AppConfig {
     const val CLOUD_SUB_URL_4 =
         "https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.txt"
     const val CLOUD_SUB_REMARKS_4 = "云端 4"
+    val BUILTIN_CLOUD_SUBSCRIPTION_URLS = setOf(
+        CLOUD_SUB_URL,
+        CLOUD_SUB_URL_2,
+        CLOUD_SUB_URL_3,
+        CLOUD_SUB_URL_4,
+    )
+
+    fun isBuiltinCloudSubscriptionUrl(url: String): Boolean =
+        url in BUILTIN_CLOUD_SUBSCRIPTION_URLS
+
+    fun shouldShowCloudSubscription(url: String, cloudEnabled: Boolean): Boolean =
+        cloudEnabled || !isBuiltinCloudSubscriptionUrl(url)
+
     const val DELAY_TEST_URL = "https://www.gstatic.com/generate_204"
     const val DELAY_TEST_URL2 = "https://www.google.com/generate_204"
     const val OBSERVATORY_LEAST_PING_INTERVAL = "3m"

@@ -187,6 +187,11 @@
     <!-- Preferences -->
     <string name="title_settings">Tənzimləmələr</string>
     <string name="title_advanced">Ətraflı Tənzimləmələr</string>
+    <string name="title_api_settings">API parametrləri</string>
+    <string name="title_pref_enable_builtin_cloud">Daxili buludu aktiv et</string>
+    <string name="summary_pref_enable_builtin_cloud">Daxili bulud mənbələrini və ölkə kateqoriyalarını göstər.</string>
+    <string name="cloud_country_filter">Ölkə</string>
+    <string name="cloud_country_all">Bütün ölkələr</string>
     <string name="title_core_settings">Nüvə Tənzimləmələri</string>
     <string name="title_vpn_settings">VPN Tənzimləmələri</string>
     <string name="title_pref_per_app_proxy">Tətbiq üzrə proksi</string>

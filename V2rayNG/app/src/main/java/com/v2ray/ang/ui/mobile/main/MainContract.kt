@@ -6,6 +6,7 @@ import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.LocateTarget
 import com.v2ray.ang.dto.RealPingResult
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.handler.CloudCountry
 import java.util.UUID
 
 /** Locale-neutral state formatted only when it reaches the main UI. */
@@ -22,6 +23,9 @@ sealed interface MainStatus {
  */
 data class MainUiState(
     val groups: List<GroupMapItem> = emptyList(),
+    val cloudGroupIds: Set<String> = emptySet(),
+    val cloudCountries: List<CloudCountry> = emptyList(),
+    val selectedCloudCountryCode: String = "",
     val selectedGroupId: String = "",
     val selectedGuid: String? = null,
     val isRunning: Boolean = false,
