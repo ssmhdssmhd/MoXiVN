@@ -619,4 +619,6 @@
     <string name="cloud_sync_2">Cloud 2 Sync</string>
     <string name="cloud_sync_3">Cloud 3 Sync</string>
     <string name="cloud_sync_4">Cloud 4 Sync</string>
+    <string name="cloud_sync_5">Cloud 5 Sync</string>
+    <string name="cloud_sync_6">Cloud 6 Sync</string>
 </resources>

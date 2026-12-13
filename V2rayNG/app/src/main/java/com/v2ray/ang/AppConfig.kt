@@ -168,11 +168,19 @@ object AppConfig {
     const val CLOUD_SUB_URL_4 =
         "https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.txt"
     const val CLOUD_SUB_REMARKS_4 = "云端 4"
+    const val CLOUD_SUB_URL_5 =
+        "https://raw.githubusercontent.com/mfuu/FreeProxies/main/sub"
+    const val CLOUD_SUB_REMARKS_5 = "云端 5"
+    const val CLOUD_SUB_URL_6 =
+        "https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub"
+    const val CLOUD_SUB_REMARKS_6 = "云端 6"
     val BUILTIN_CLOUD_SUBSCRIPTION_URLS = setOf(
         CLOUD_SUB_URL,
         CLOUD_SUB_URL_2,
         CLOUD_SUB_URL_3,
         CLOUD_SUB_URL_4,
+        CLOUD_SUB_URL_5,
+        CLOUD_SUB_URL_6,
     )
 
     fun isBuiltinCloudSubscriptionUrl(url: String): Boolean =

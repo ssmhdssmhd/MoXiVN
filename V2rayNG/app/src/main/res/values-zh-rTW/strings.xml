@@ -609,4 +609,6 @@
     <string name="cloud_sync_2">雲端 2 同步</string>
     <string name="cloud_sync_3">雲端 3 同步</string>
     <string name="cloud_sync_4">雲端 4 同步</string>
+    <string name="cloud_sync_5">雲端 5 同步</string>
+    <string name="cloud_sync_6">雲端 6 同步</string>
 </resources>
