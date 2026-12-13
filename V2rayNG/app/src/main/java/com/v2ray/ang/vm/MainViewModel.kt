@@ -50,7 +50,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -210,16 +209,18 @@ class MainViewModel(
     private var selectedGroupLoadJob: Job? = null
     private var reloadJob: Job? = null
     private var testResultFlushJob: Job? = null
-    private val pendingTestResults = linkedMapOf<String, Long>()
+    private val pendingTestResults = mutableMapOf<String, LinkedHashMap<String, Long>>()
+    private val testFlushMutex = Mutex()
 
     private val testRequests = MainTestRequests()
-    private var bulkTestJob: Job? = null
+    private val bulkTestJobs = ConcurrentHashMap<String, Job>()
 
-    // Startup latency pass: every group is tested once, then sorted by the measured delay.
+    // Startup latency pass: groups are measured in parallel and each is sorted as it finishes.
     private val startupTestQueue = ArrayDeque<String>()
-    @Volatile
-    private var autoTestGroupId: String? = null
+    private val startupGroupsInFlight = mutableSetOf<String>()
+    private val autoTestGroupIds = mutableSetOf<String>()
     private var startupTestScheduled = false
+    private var startupWorkScheduled = false
 
     private val initialPageReady = CompletableDeferred<Unit>()
 
@@ -265,25 +266,19 @@ class MainViewModel(
             }
 
             is MainServiceEvent.MeasureConfigSuccess -> {
-                val request = testRequests.bulk?.takeIf { it.id == event.requestId } ?: return
+                val request = testRequests.activeBulk(event.requestId) ?: return
                 queueTestResult(event.result, request)
             }
 
             is MainServiceEvent.MeasureConfigNotify -> {
-                if (event.requestId == testRequests.bulk?.id) {
+                if (testRequests.activeBulk(event.requestId) != null) {
                     _uiState.update { it.copy(status = MainStatus.TestProgress(event.progress)) }
                 }
             }
 
             is MainServiceEvent.MeasureConfigFinish -> {
-                val request = testRequests.bulk?.takeIf { it.id == event.requestId } ?: return
-                val scheduledFlush = testResultFlushJob
-                testResultFlushJob = viewModelScope.launch {
-                    scheduledFlush?.cancelAndJoin()
-                    if (testRequests.bulk?.id != request.id) return@launch
-                    flushPendingTestResults(request)
-                    onTestsFinished(request.id)
-                }
+                if (testRequests.activeBulk(event.requestId) == null) return
+                viewModelScope.launch { finishTestRequest(event.requestId) }
             }
 
             is MainServiceEvent.MeasureDelayCancelled -> {
@@ -292,9 +287,9 @@ class MainViewModel(
 
             is MainServiceEvent.MeasureConfigCancelled -> {
                 if (testRequests.completeBulk(event.requestId) != null) {
-                    cancelPendingTestResults()
+                    pendingTestResults.remove(event.requestId)
                     resetTestStatus()
-                    abortStartupLatencyTest()
+                    if (!testRequests.isTesting) abortStartupLatencyTest()
                 }
             }
 
@@ -305,37 +300,68 @@ class MainViewModel(
     }
 
     private fun queueTestResult(result: RealPingResult, request: MainTestRequests.Bulk) {
-        pendingTestResults[result.guid] = result.delayMillis
+        pendingTestResults.getOrPut(request.id) { LinkedHashMap() }[result.guid] = result.delayMillis
         if (testResultFlushJob?.isActive == true) return
 
         testResultFlushJob = viewModelScope.launch {
             while (pendingTestResults.isNotEmpty()) {
                 delay(TEST_RESULT_FLUSH_INTERVAL_MS)
-                flushPendingTestResults(request)
+                flushPendingTestResults()
             }
         }
     }
 
-    private suspend fun flushPendingTestResults(request: MainTestRequests.Bulk) {
-        if (pendingTestResults.isEmpty()) return
-        if (testRequests.bulk?.id != request.id) return
+    private suspend fun flushPendingTestResults() {
+        testFlushMutex.withLock { flushPendingResultsLocked() }
+    }
 
-        val updates = cacheMutex.withLock {
-            val drained = pendingTestResults.toMap()
-            pendingTestResults.clear()
-            groupDataCache[request.groupId]?.let { cached ->
-                groupDataCache[request.groupId] = applyTestDelayResults(cached, drained)
+    /** Applies buffered results of active batches and drops results of cancelled ones. */
+    private suspend fun flushPendingResultsLocked() {
+        val updates = mutableMapOf<String, MutableMap<String, Long>>()
+        pendingTestResults.entries.toList().forEach { (requestId, values) ->
+            val request = testRequests.activeBulk(requestId)
+            if (request == null) {
+                pendingTestResults.remove(requestId)
+                return@forEach
             }
-            drained
+            if (values.isEmpty()) return@forEach
+            updates.getOrPut(request.groupId) { mutableMapOf() }.putAll(values)
+            values.clear()
         }
+        applyTestUpdates(updates)
+    }
+
+    private suspend fun flushPendingResultsLocked(request: MainTestRequests.Bulk) {
+        val values = pendingTestResults.remove(request.id) ?: return
+        if (values.isEmpty()) return
+        applyTestUpdates(mapOf(request.groupId to values))
+    }
+
+    private suspend fun applyTestUpdates(updates: Map<String, Map<String, Long>>) {
         if (updates.isEmpty()) return
-        if (testRequests.bulk?.id != request.id) return
-        mutableServerGroupState(request.groupId).update { current ->
-            current.copy(
-                servers = applyTestDelayResults(current.servers, updates),
-                rows = applyTestDelayResultsToRows(current.rows, updates),
-            )
+        cacheMutex.withLock {
+            updates.forEach { (groupId, values) ->
+                groupDataCache[groupId]?.let { cached ->
+                    groupDataCache[groupId] = applyTestDelayResults(cached, values)
+                }
+            }
         }
+        updates.forEach { (groupId, values) ->
+            mutableServerGroupState(groupId).update { current ->
+                current.copy(
+                    servers = applyTestDelayResults(current.servers, values),
+                    rows = applyTestDelayResultsToRows(current.rows, values),
+                )
+            }
+        }
+    }
+
+    private suspend fun finishTestRequest(requestId: String) {
+        testFlushMutex.withLock {
+            val request = testRequests.activeBulk(requestId) ?: return
+            flushPendingResultsLocked(request)
+        }
+        onTestsFinished(requestId)
     }
 
     internal fun formatStatus(status: MainStatus): String = when (status) {
@@ -469,14 +495,14 @@ class MainViewModel(
 
     // ---------- Initialization ----------
     fun initialize() {
+        if (startupWorkScheduled) return
+        startupWorkScheduled = true
         viewModelScope.launch(preloadDispatcher) {
             try {
                 initialPageReady.await()
                 delay(32)
                 initAssets()
-                withContext(ioDispatcher) {
-                    AngConfigManager.updateConfigViaSubAll()
-                }
+                refreshSubscriptionsAtStartup()
                 syncSubscriptions()
                 setupGroupTab(forceRefresh = true).join()
                 scheduleStartupLatencyTest()
@@ -484,6 +510,37 @@ class MainViewModel(
                 throw cancelled
             } catch (error: Exception) {
                 LogUtil.e(AppConfig.TAG, "Main background initialization failed", error)
+            }
+        }
+    }
+
+    /**
+     * Refreshes user subscriptions once per launch before the latency pass. Disabled and hidden
+     * built-in sources are skipped, so shell mode starts without any network request.
+     */
+    private suspend fun refreshSubscriptionsAtStartup() {
+        val cloudEnabled =
+            MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
+        val subscriptions = MmkvManager.decodeSubscriptions().filter { cache ->
+            cache.subscription.enabled &&
+                cache.subscription.url.isNotBlank() &&
+                AppConfig.shouldShowCloudSubscription(cache.subscription.url, cloudEnabled)
+        }
+        if (subscriptions.isEmpty()) return
+
+        withContext(ioDispatcher) {
+            subscriptions.forEach { cache ->
+                try {
+                    AngConfigManager.updateConfigViaSub(cache)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    LogUtil.e(
+                        AppConfig.TAG,
+                        "Failed to refresh subscription at startup: ${cache.guid}",
+                        error
+                    )
+                }
             }
         }
     }
@@ -1009,10 +1066,11 @@ class MainViewModel(
 
     // ---------- Testing ----------
     fun cancelAllPing() {
-        bulkTestJob?.cancel()
-        bulkTestJob = null
-        testRequests.cancelBulk()
+        bulkTestJobs.values.forEach { it.cancel() }
+        bulkTestJobs.clear()
+        testRequests.cancelBulks()
         testRequests.invalidateCurrent()
+        abortStartupLatencyTest()
         cancelPendingTestResults()
         resetTestStatus()
         cancelAllPingService()
@@ -1042,9 +1100,10 @@ class MainViewModel(
         groupId: String,
         servers: List<ServersCache>,
         onlyTcp: Boolean,
-        visibleOnly: Boolean
+        visibleOnly: Boolean,
+        cancelExisting: Boolean = true
     ) {
-        cancelAllPing()
+        if (cancelExisting) cancelAllPing()
         if (servers.isEmpty()) {
             return
         }
@@ -1074,7 +1133,7 @@ class MainViewModel(
                 status = MainStatus.Testing
             )
         }
-        bulkTestJob = viewModelScope.launch {
+        val job = viewModelScope.launch {
             withContext(ioDispatcher) {
                 clearAllTestDelayResults(serverGuids)
                 val resetGuids = serverGuids.toHashSet()
@@ -1089,11 +1148,13 @@ class MainViewModel(
             }
             sendMsg2TestService(message, request.id)
         }
+        bulkTestJobs[request.id] = job
+        job.invokeOnCompletion { bulkTestJobs.remove(request.id) }
     }
 
     /**
-     * Runs once per process start: measures real latency for every group in the background and
-     * sorts each group as soon as its results are in, so the fastest node sits on top.
+     * Runs once per process start: several groups are measured in parallel and each one is sorted
+     * as soon as its results are in, so the fastest node sits on top without a full serial pass.
      */
     private fun scheduleStartupLatencyTest() {
         if (startupTestScheduled) return
@@ -1108,22 +1169,28 @@ class MainViewModel(
     }
 
     private fun startNextStartupLatencyTest() {
-        if (autoTestGroupId != null) return
-        val groupId = startupTestQueue.removeFirstOrNull() ?: return
-        autoTestGroupId = groupId
-        viewModelScope.launch(ioDispatcher) {
-            val servers = loadGroup(groupId)
-            withContext(Dispatchers.Main.immediate) {
-                if (servers.isEmpty()) {
-                    autoTestGroupId = null
-                    startNextStartupLatencyTest()
-                } else {
-                    startBulkTest(
-                        groupId = groupId,
-                        servers = servers,
-                        onlyTcp = false,
-                        visibleOnly = false
-                    )
+        while (startupGroupsInFlight.size < STARTUP_TEST_PARALLEL_GROUPS) {
+            val groupId = startupTestQueue.removeFirstOrNull() ?: return
+            if (groupId in startupGroupsInFlight) continue
+            startupGroupsInFlight += groupId
+            autoTestGroupIds += groupId
+            viewModelScope.launch(ioDispatcher) {
+                val servers = loadGroup(groupId)
+                withContext(Dispatchers.Main.immediate) {
+                    if (groupId !in startupGroupsInFlight) return@withContext
+                    if (servers.isEmpty()) {
+                        startupGroupsInFlight.remove(groupId)
+                        autoTestGroupIds.remove(groupId)
+                        startNextStartupLatencyTest()
+                    } else {
+                        startBulkTest(
+                            groupId = groupId,
+                            servers = servers,
+                            onlyTcp = false,
+                            visibleOnly = false,
+                            cancelExisting = false
+                        )
+                    }
                 }
             }
         }
@@ -1131,7 +1198,8 @@ class MainViewModel(
 
     private fun abortStartupLatencyTest() {
         startupTestQueue.clear()
-        autoTestGroupId = null
+        startupGroupsInFlight.clear()
+        autoTestGroupIds.clear()
     }
 
     private fun cancelPendingTestResults() {
@@ -1146,22 +1214,19 @@ class MainViewModel(
         testCurrentServerRealPingService("")
     }
 
-    private fun onTestsFinished(requestId: String) {
+    private suspend fun onTestsFinished(requestId: String) {
         val request = testRequests.completeBulk(requestId) ?: return
         resetTestStatus()
-        viewModelScope.launch(ioDispatcher) {
-            cacheMutex.withLock { groupDataCache.clear() }
-            // The startup pass sorts each group as soon as its own results arrive, then moves on.
-            val isStartupGroup = request.groupId == autoTestGroupId
-            if (isStartupGroup) {
-                autoTestGroupId = null
-                sortByTestResultsForSub(request.groupId)
-            }
-            reloadAllGroups(_uiState.value.groups.map { it.id })
-            if (isStartupGroup) {
-                withContext(Dispatchers.Main.immediate) {
-                    startNextStartupLatencyTest()
-                }
+        val isStartupGroup = autoTestGroupIds.remove(request.groupId)
+        withContext(ioDispatcher) {
+            cacheMutex.withLock { groupDataCache.remove(request.groupId) }
+            if (isStartupGroup) sortByTestResultsForSub(request.groupId)
+            updateGroupUi(request.groupId, loadGroup(request.groupId, forceRefresh = true))
+        }
+        if (isStartupGroup) {
+            startupGroupsInFlight.remove(request.groupId)
+            withContext(Dispatchers.Main.immediate) {
+                startNextStartupLatencyTest()
             }
         }
     }
@@ -1361,5 +1426,6 @@ class MainViewModel(
         const val SEARCH_QUERY_KEY = "main_search_query"
         const val TEST_RESULT_FLUSH_INTERVAL_MS = 500L
         const val STARTUP_LATENCY_TEST_DELAY_MS = 1200L
+        const val STARTUP_TEST_PARALLEL_GROUPS = 4
     }
 }

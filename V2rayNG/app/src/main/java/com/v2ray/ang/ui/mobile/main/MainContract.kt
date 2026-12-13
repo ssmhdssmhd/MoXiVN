@@ -102,9 +102,8 @@ internal class MainTestRequests {
     data class Bulk(val id: String, val groupId: String)
 
     private var current: String? = null
-    var bulk: Bulk? = null
-        private set
-    val isTesting: Boolean get() = current != null || bulk != null
+    private val bulks = LinkedHashMap<String, String>()
+    val isTesting: Boolean get() = current != null || bulks.isNotEmpty()
 
     fun beginCurrent(): String = UUID.randomUUID().toString().also { current = it }
 
@@ -118,15 +117,17 @@ internal class MainTestRequests {
         current = null
     }
 
-    fun beginBulk(groupId: String): Bulk = Bulk(UUID.randomUUID().toString(), groupId).also { bulk = it }
-
-    fun completeBulk(id: String): Bulk? {
-        val request = bulk?.takeIf { it.id == id } ?: return null
-        bulk = null
-        return request
+    fun beginBulk(groupId: String): Bulk {
+        val id = UUID.randomUUID().toString()
+        bulks[id] = groupId
+        return Bulk(id, groupId)
     }
 
-    fun cancelBulk() {
-        bulk = null
+    fun activeBulk(id: String): Bulk? = bulks[id]?.let { Bulk(id, it) }
+
+    fun completeBulk(id: String): Bulk? = bulks.remove(id)?.let { Bulk(id, it) }
+
+    fun cancelBulks() {
+        bulks.clear()
     }
 }
