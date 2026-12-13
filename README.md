@@ -4,7 +4,7 @@
 
 - 应用名称：**沫兮 VN**
 - 包名：`com.moxi.vn`
-- 当前版本：**1.0.13**（versionCode 10013）
+- 当前版本：**1.1.0**（versionCode 10100）
 - 支持系统：Android 7.0+（minSdk 24）
 - 源码仓库：https://github.com/ssmhdssmhd/MoXiVN
 
@@ -74,6 +74,15 @@ cd V2rayNG
 > 该密钥仅用于沫兮 VN 个人构建，请勿用于其他应用，避免签名冲突。
 
 ## 版本更新日志
+
+### v1.1.0（2026-12-14，预发布，测试分支稳定版）
+
+> 本版本仍发布在测试分支 `effective-engine`，测试通过后再决定是否合并 main；发布标记为预发布。
+
+- 汇总 v1.0.12 + v1.0.13 的全部能力：单节点实测下载速度、按速度/延迟双排序、启动自动测速开关、订阅健康度、ETag/If-Modified-Since 条件请求、协议筛选。
+- 协议能力说明：VMess、VLESS（含 REALITY、XHTTP）、Trojan、Shadowsocks、Hysteria2、WireGuard、SOCKS、HTTP、MASQUE 由内置 Xray 内核直接支持；TUIC、anytls 需要原生内核支持，本版本未加入，避免生成无法连接的节点。
+- 路由规则预设沿用内置「全局 / 绕过大陆 / 白名单 / 伊朗 / 俄罗斯」模板，可在「路由设置」中直接切换。
+- 启动刷新与延迟测试仍为每个进程只执行一次，选择节点、切换分组、进入后台都不会触发额外更新或测速。
 
 ### v1.0.13（2026-12-14，预发布）
 
