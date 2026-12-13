@@ -81,6 +81,16 @@ object SubscriptionUpdater {
     }
 
     /**
+     * Cancel every scheduled background update. The app updates subscriptions once per launch
+     * instead, so a running VPN never keeps refreshing and testing in the background.
+     */
+    fun cancelAll(context: Context = AngApplication.application) {
+        MmkvManager.decodeSubscriptions().forEach { sub ->
+            cancelOne(context, sub.guid)
+        }
+    }
+
+    /**
      * Update the last updated timestamp and reschedule the task.
      * This is used to reset the periodic timer and prevent rapid rescheduling loops.
      */

@@ -196,7 +196,7 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
             toastError(R.string.toast_failure)
             return
         }
-        SubscriptionUpdater.syncOne(app, subId)
+        SubscriptionUpdater.cancelOne(app, subId)
         reload()
         updateSubscriptionsOnly(subId)
     }

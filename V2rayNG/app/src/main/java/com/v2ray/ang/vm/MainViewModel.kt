@@ -495,15 +495,16 @@ class MainViewModel(
 
     // ---------- Initialization ----------
     fun initialize() {
-        if (startupWorkScheduled) return
+        if (startupWorkScheduled || processStartupWorkStarted) return
         startupWorkScheduled = true
+        processStartupWorkStarted = true
         viewModelScope.launch(preloadDispatcher) {
             try {
                 initialPageReady.await()
                 delay(32)
                 initAssets()
                 refreshSubscriptionsAtStartup()
-                syncSubscriptions()
+                withContext(ioDispatcher) { SubscriptionUpdater.cancelAll(app) }
                 setupGroupTab(forceRefresh = true).join()
                 scheduleStartupLatencyTest()
             } catch (cancelled: CancellationException) {
@@ -1329,10 +1330,6 @@ class MainViewModel(
         SettingsManager.initAssets(app, app.assets)
     }
 
-    private fun syncSubscriptions() {
-        SubscriptionUpdater.sync(app)
-    }
-
     private fun getSubscriptions(): List<SubscriptionCache> {
         val result = mutableListOf<SubscriptionCache>()
         val builtinCloudEnabled =
@@ -1427,5 +1424,9 @@ class MainViewModel(
         const val TEST_RESULT_FLUSH_INTERVAL_MS = 500L
         const val STARTUP_LATENCY_TEST_DELAY_MS = 1200L
         const val STARTUP_TEST_PARALLEL_GROUPS = 4
+
+        /** One refresh + latency pass per process; recreating the activity must not repeat it. */
+        @Volatile
+        var processStartupWorkStarted = false
     }
 }
