@@ -625,4 +625,7 @@
     <string name="toast_speed_result">Скорость текущего сервера %1$.1f МБ/с</string>
     <string name="title_pref_startup_auto_test">Автопроверка при запуске</string>
     <string name="summary_pref_startup_auto_test">Проверка задержки выполняется один раз за запуск, затем список сортируется</string>
+    <string name="sub_health_ok">Успешно · %1$d узлов · %2$d мс</string>
+    <string name="sub_health_failed">Обновление не удалось</string>
+    <string name="title_filter_protocol">Протокол</string>
 </resources>

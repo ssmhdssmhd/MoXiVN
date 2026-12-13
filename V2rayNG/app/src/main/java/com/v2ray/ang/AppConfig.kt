@@ -97,6 +97,7 @@ object AppConfig {
     const val PREF_REAL_PING_CONCURRENCY = "pref_real_ping_concurrency"
     const val PREF_ENABLE_BUILTIN_CLOUD = "pref_enable_builtin_cloud"
     const val PREF_CLOUD_COUNTRY = "pref_cloud_country"
+    const val PREF_PROTOCOL_FILTER = "pref_protocol_filter"
 
     /** Cache keys. */
     const val CACHE_SUBSCRIPTION_ID = "cache_subscription_id"

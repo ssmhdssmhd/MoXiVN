@@ -620,4 +620,7 @@
     <string name="toast_speed_result">Velocidade atual: %1$.1f MB/s</string>
     <string name="title_pref_startup_auto_test">Teste automático ao iniciar</string>
     <string name="summary_pref_startup_auto_test">Executa o teste de latência uma vez por inicialização e ordena a lista</string>
+    <string name="sub_health_ok">OK · %1$d nós · %2$d ms</string>
+    <string name="sub_health_failed">Falha na atualização</string>
+    <string name="title_filter_protocol">Protocolo</string>
 </resources>

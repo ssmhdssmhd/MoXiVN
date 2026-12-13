@@ -619,4 +619,7 @@
     <string name="toast_speed_result">目前節點速度 %1$.1f MB/s</string>
     <string name="title_pref_startup_auto_test">啟動時自動測速</string>
     <string name="summary_pref_startup_auto_test">每次啟動只執行一次延遲測試並排序</string>
+    <string name="sub_health_ok">成功 · %1$d 個節點 · %2$d ms</string>
+    <string name="sub_health_failed">更新失敗</string>
+    <string name="title_filter_protocol">協定</string>
 </resources>

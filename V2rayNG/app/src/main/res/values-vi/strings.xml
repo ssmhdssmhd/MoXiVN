@@ -619,4 +619,7 @@
     <string name="toast_speed_result">Tốc độ máy chủ hiện tại %1$.1f MB/s</string>
     <string name="title_pref_startup_auto_test">Tự động kiểm tra khi khởi động</string>
     <string name="summary_pref_startup_auto_test">Mỗi lần khởi động chỉ kiểm tra độ trễ một lần và sắp xếp danh sách</string>
+    <string name="sub_health_ok">Thành công · %1$d nút · %2$d ms</string>
+    <string name="sub_health_failed">Cập nhật thất bại</string>
+    <string name="title_filter_protocol">Giao thức</string>
 </resources>

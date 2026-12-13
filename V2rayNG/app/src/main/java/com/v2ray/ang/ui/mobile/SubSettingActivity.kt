@@ -363,6 +363,30 @@ fun SubSettingScreen(
                                 } else {
                                     Spacer(modifier = Modifier.weight(1f))
                                 }
+                                val subscription = subCache.subscription
+                                val healthText = when {
+                                    subscription.lastUpdateDurationMs <= 0L -> ""
+                                    subscription.lastUpdateSucceeded -> stringResource(
+                                        R.string.sub_health_ok,
+                                        subscription.lastUpdateConfigCount,
+                                        subscription.lastUpdateDurationMs
+                                    )
+
+                                    else -> stringResource(R.string.sub_health_failed)
+                                }
+                                if (healthText.isNotEmpty()) {
+                                    Text(
+                                        text = healthText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (subscription.lastUpdateSucceeded) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.error
+                                        },
+                                        maxLines = 1
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
                                 Text(
                                     text = Utils.formatTimestamp(subCache.subscription.lastUpdated),
                                     style = MaterialTheme.typography.bodySmall,

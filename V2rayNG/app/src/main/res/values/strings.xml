@@ -622,4 +622,7 @@
     <string name="toast_speed_result">Current speed: %1$.1f MB/s</string>
     <string name="title_pref_startup_auto_test">Test on startup</string>
     <string name="summary_pref_startup_auto_test">Runs latency tests once per launch and sorts the server list</string>
+    <string name="sub_health_ok">OK · %1$d configs · %2$d ms</string>
+    <string name="sub_health_failed">Update failed</string>
+    <string name="title_filter_protocol">Protocol</string>
 </resources>

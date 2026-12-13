@@ -26,6 +26,7 @@ data class MainUiState(
     val cloudGroupIds: Set<String> = emptySet(),
     val cloudCountries: List<CloudCountry> = emptyList(),
     val selectedCloudCountryCode: String = "",
+    val selectedProtocolFilter: String = "",
     val selectedGroupId: String = "",
     val selectedGuid: String? = null,
     val isRunning: Boolean = false,
@@ -54,6 +55,7 @@ sealed interface MainAction {
     data object SortByTestResults : MainAction
     data object SortBySpeed : MainAction
     data object TestSpeed : MainAction
+    data class SelectProtocol(val protocol: String) : MainAction
     data object UpdateSubscriptions : MainAction
     data object ExportAll : MainAction
 

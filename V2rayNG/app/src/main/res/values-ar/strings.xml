@@ -629,4 +629,7 @@
     <string name="toast_speed_result">سرعة الخادم الحالي %1$.1f MB/s</string>
     <string name="title_pref_startup_auto_test">اختبار تلقائي عند بدء التشغيل</string>
     <string name="summary_pref_startup_auto_test">يتم تنفيذ اختبار التأخير مرة واحدة في كل تشغيل ثم فرز القائمة</string>
+    <string name="sub_health_ok">ناجح · %1$d عقدة · %2$d ms</string>
+    <string name="sub_health_failed">فشل التحديث</string>
+    <string name="title_filter_protocol">البروتوكول</string>
 </resources>

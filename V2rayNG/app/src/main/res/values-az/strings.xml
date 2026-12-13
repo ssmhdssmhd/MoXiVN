@@ -623,4 +623,7 @@
     <string name="toast_speed_result">Cari serverin sürəti %1$.1f MB/s</string>
     <string name="title_pref_startup_auto_test">Başlanğıcda avtomatik yoxlama</string>
     <string name="summary_pref_startup_auto_test">Hər işə salınmada gecikmə yoxlaması bir dəfə aparılır və siyahı çeşidlənir</string>
+    <string name="sub_health_ok">Uğurlu · %1$d server · %2$d ms</string>
+    <string name="sub_health_failed">Yeniləmə uğursuz oldu</string>
+    <string name="title_filter_protocol">Protokol</string>
 </resources>

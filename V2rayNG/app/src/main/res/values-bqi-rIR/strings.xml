@@ -621,4 +621,7 @@
     <string name="toast_speed_result">سرعت سرور کنونی %1$.1f MB/s</string>
     <string name="title_pref_startup_auto_test">سنجش خوتکار در شروع</string>
     <string name="summary_pref_startup_auto_test">در هر شروع فقط یک بار پینگ گرؽڌه و فهرست مرتب می‌شود</string>
+    <string name="sub_health_ok">موفق · %1$d گره · %2$d ms</string>
+    <string name="sub_health_failed">به‌روزرسانی شکست خورد</string>
+    <string name="title_filter_protocol">پروتکل</string>
 </resources>

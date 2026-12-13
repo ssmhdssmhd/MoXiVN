@@ -79,6 +79,14 @@ fun MainScreen(
     var showDelInvalidConfirm by remember { mutableStateOf(false) }
     var showSubscriptionUpdateDialog by remember { mutableStateOf(false) }
     var showCountryMenu by remember { mutableStateOf(false) }
+    var showProtocolMenu by remember { mutableStateOf(false) }
+    val selectedGroupStateFlow = remember(uiState.selectedGroupId) {
+        mainViewModel.serverGroupState(uiState.selectedGroupId)
+    }
+    val selectedGroupState by selectedGroupStateFlow.collectAsStateWithLifecycle()
+    val availableProtocols = remember(selectedGroupState.servers) {
+        selectedGroupState.servers.map { it.profile.configType.name }.distinct().sorted()
+    }
     var showRemoveConfirm by rememberSaveable(stateSaver = ServerDeleteTarget.Saver) {
         mutableStateOf<ServerDeleteTarget?>(null)
     }
@@ -243,11 +251,12 @@ fun MainScreen(
                                 }
                             )
                         }
-                        if (uiState.selectedGroupId in uiState.cloudGroupIds && uiState.cloudCountries.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                                horizontalArrangement = Arrangement.End
-                            ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (uiState.selectedGroupId in uiState.cloudGroupIds && uiState.cloudCountries.isNotEmpty()) {
                                 Box {
                                     val selectedCountry = uiState.cloudCountries
                                         .firstOrNull { it.code == uiState.selectedCloudCountryCode }
@@ -274,6 +283,39 @@ fun MainScreen(
                                                 onClick = {
                                                     showCountryMenu = false
                                                     mainViewModel.selectCloudCountry(country.code)
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            if (availableProtocols.size > 1 || uiState.selectedProtocolFilter.isNotEmpty()) {
+                                val protocolLabel = if (uiState.selectedProtocolFilter.isEmpty()) {
+                                    stringResource(R.string.filter_config_all)
+                                } else {
+                                    uiState.selectedProtocolFilter
+                                }
+                                Box {
+                                    TextButton(onClick = { showProtocolMenu = true }) {
+                                        Text("${stringResource(R.string.title_filter_protocol)}: $protocolLabel")
+                                    }
+                                    DropdownMenu(
+                                        expanded = showProtocolMenu,
+                                        onDismissRequest = { showProtocolMenu = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.filter_config_all)) },
+                                            onClick = {
+                                                showProtocolMenu = false
+                                                onAction(MainAction.SelectProtocol(""))
+                                            }
+                                        )
+                                        availableProtocols.forEach { protocol ->
+                                            DropdownMenuItem(
+                                                text = { Text(protocol) },
+                                                onClick = {
+                                                    showProtocolMenu = false
+                                                    onAction(MainAction.SelectProtocol(protocol))
                                                 }
                                             )
                                         }

@@ -32,6 +32,7 @@ import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.CloudCountryClassifier
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.ServerProtocolFilter
 import com.v2ray.ang.handler.ServerSpeedTester
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionUpdater
@@ -187,6 +188,7 @@ class MainViewModel(
             selectedGroupId = getSelectedSubscriptionId(),
             selectedGuid = getSelectServer(),
             selectedCloudCountryCode = MmkvManager.decodeSettingsString(AppConfig.PREF_CLOUD_COUNTRY).orEmpty(),
+            selectedProtocolFilter = MmkvManager.decodeSettingsString(AppConfig.PREF_PROTOCOL_FILTER).orEmpty(),
             confirmRemove = getConfirmRemove(),
             doubleColumnDisplay = getDoubleColumnDisplay(),
             searchQuery = savedStateHandle[SEARCH_QUERY_KEY] ?: ""
@@ -462,6 +464,7 @@ class MainViewModel(
             MainAction.SortByTestResults -> sortByTestResultsAsync()
             MainAction.SortBySpeed -> sortBySpeedAsync()
             MainAction.TestSpeed -> testCurrentSpeed()
+            is MainAction.SelectProtocol -> selectProtocolFilter(action.protocol)
             MainAction.UpdateSubscriptions -> updateSubscriptionsOnly(uiState.value.selectedGroupId.ifEmpty { null })
             MainAction.ExportAll -> exportAllAsync()
             is MainAction.SelectGroup -> subscriptionIdChanged(action.groupId)
@@ -610,21 +613,26 @@ class MainViewModel(
 
     private fun updateGroupUi(groupId: String, servers: List<ServersCache>) {
         val keyword = uiState.value.searchQuery.trim()
-        val filteredServers = applyKeywordFilter(servers, keyword)
         val state = uiState.value
+        val filteredServers = applyKeywordFilter(servers, keyword)
+        val protocolFilteredServers = ServerProtocolFilter.apply(
+            filteredServers,
+            state.selectedProtocolFilter
+        )
         val countryFilteredServers = if (
             groupId in state.cloudGroupIds && state.selectedCloudCountryCode.isNotEmpty()
         ) {
-            filteredServers.filter {
+            protocolFilteredServers.filter {
                 CloudCountryClassifier.matchesCountry(it.profile.remarks, state.selectedCloudCountryCode)
             }
         } else {
-            filteredServers
+            protocolFilteredServers
         }
         mutableServerGroupState(groupId).value = ServerGroupUiState(
             servers = filteredServers,
             rows = buildServerRows(groupId, countryFilteredServers),
             isFiltered = keyword.isNotEmpty() ||
+                state.selectedProtocolFilter.isNotEmpty() ||
                 (groupId in state.cloudGroupIds && state.selectedCloudCountryCode.isNotEmpty())
         )
     }
@@ -1082,6 +1090,24 @@ class MainViewModel(
         filterJob?.cancel()
         filterJob = viewModelScope.launch(defaultDispatcher) {
             delay(300)
+            val snapshot = cacheMutex.withLock { groupDataCache.toMap() }
+            ensureActive()
+            snapshot.forEach { (groupId, servers) ->
+                ensureActive()
+                updateGroupUi(groupId, servers)
+            }
+        }
+    }
+
+    fun selectProtocolFilter(protocol: String) {
+        val normalized = protocol.trim()
+        if (normalized == uiState.value.selectedProtocolFilter) return
+        if (!MmkvManager.encodeSettings(AppConfig.PREF_PROTOCOL_FILTER, normalized)) {
+            LogUtil.e(AppConfig.TAG, "Failed to persist protocol filter")
+        }
+        _uiState.update { it.copy(selectedProtocolFilter = normalized) }
+        filterJob?.cancel()
+        filterJob = viewModelScope.launch(defaultDispatcher) {
             val snapshot = cacheMutex.withLock { groupDataCache.toMap() }
             ensureActive()
             snapshot.forEach { (groupId, servers) ->

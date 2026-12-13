@@ -621,4 +621,7 @@
     <string name="toast_speed_result">বর্তমান সার্ভারের গতি %1$.1f MB/s</string>
     <string name="title_pref_startup_auto_test">চালুর সময় স্বয়ংক্রিয় পরীক্ষা</string>
     <string name="summary_pref_startup_auto_test">প্রতি চালুতে কেবল একবার বিলম্ব পরীক্ষা করে তালিকা সাজানো হয়</string>
+    <string name="sub_health_ok">সফল · %1$d নোড · %2$d ms</string>
+    <string name="sub_health_failed">আপডেট ব্যর্থ হয়েছে</string>
+    <string name="title_filter_protocol">প্রোটোকল</string>
 </resources>
