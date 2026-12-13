@@ -52,6 +52,8 @@ sealed interface MainAction {
     data object RemoveDuplicateServers : MainAction
     data object RemoveInvalidServers : MainAction
     data object SortByTestResults : MainAction
+    data object SortBySpeed : MainAction
+    data object TestSpeed : MainAction
     data object UpdateSubscriptions : MainAction
     data object ExportAll : MainAction
 

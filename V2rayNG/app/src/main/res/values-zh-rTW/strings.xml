@@ -611,4 +611,12 @@
     <string name="cloud_sync_4">雲端 4 同步</string>
     <string name="cloud_sync_5">雲端 5 同步</string>
     <string name="cloud_sync_6">雲端 6 同步</string>
+    <string name="title_sort_by_speed">依速度排序</string>
+    <string name="title_test_speed">測試目前節點速度</string>
+    <string name="server_test_speed_value">%1$.1f MB/s</string>
+    <string name="toast_speed_connect_first">請先連線節點再測速</string>
+    <string name="toast_speed_failed">測速失敗，請檢查節點</string>
+    <string name="toast_speed_result">目前節點速度 %1$.1f MB/s</string>
+    <string name="title_pref_startup_auto_test">啟動時自動測速</string>
+    <string name="summary_pref_startup_auto_test">每次啟動只執行一次延遲測試並排序</string>
 </resources>

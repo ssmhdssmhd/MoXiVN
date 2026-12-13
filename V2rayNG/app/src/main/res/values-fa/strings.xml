@@ -613,4 +613,12 @@
     <string name="cloud_sync_4">Cloud 4 Sync</string>
     <string name="cloud_sync_5">Cloud 5 Sync</string>
     <string name="cloud_sync_6">Cloud 6 Sync</string>
+    <string name="title_sort_by_speed">مرتب‌سازی بر اساس سرعت</string>
+    <string name="title_test_speed">آزمایش سرعت سرور فعلی</string>
+    <string name="server_test_speed_value">%1$.1f MB/s</string>
+    <string name="toast_speed_connect_first">برای آزمایش سرعت ابتدا به یک سرور متصل شوید</string>
+    <string name="toast_speed_failed">آزمایش سرعت ناموفق بود، سرور را بررسی کنید</string>
+    <string name="toast_speed_result">سرعت سرور فعلی %1$.1f MB/s</string>
+    <string name="title_pref_startup_auto_test">آزمایش خودکار هنگام شروع</string>
+    <string name="summary_pref_startup_auto_test">در هر اجرا آزمایش تأخیر فقط یک بار انجام و فهرست مرتب می‌شود</string>
 </resources>

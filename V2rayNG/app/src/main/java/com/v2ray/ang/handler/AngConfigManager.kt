@@ -663,6 +663,26 @@ object AngConfigManager {
     }
 
     /**
+     * Sorts servers by measured download speed for a subscription, with unmeasured servers last.
+     *
+     * @param subId The subscription ID.
+     */
+    fun sortBySpeedForSub(subId: String) {
+        val serverList = MmkvManager.decodeServerList(subId)
+        if (serverList.isEmpty()) return
+
+        val stats = serverList.map { guid ->
+            val affiliation = MmkvManager.decodeServerAffiliationInfo(guid)
+            ServerTestOrder.Stat(
+                guid = guid,
+                delayMillis = affiliation?.testDelayMillis ?: 0L,
+                speedBytesPerSecond = affiliation?.testSpeedBytesPerSecond ?: 0L
+            )
+        }
+        MmkvManager.encodeServerList(ServerTestOrder.bySpeed(stats).toMutableList(), subId)
+    }
+
+    /**
      * Parses the configuration via a subscription.
      *
      * @param server The server string.

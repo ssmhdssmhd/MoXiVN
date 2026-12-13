@@ -168,6 +168,7 @@ fun SettingsScreen(
     var builtinCloudEnabled by rememberMmkvBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
     var autoRemoveInvalidAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false)
     var autoSortAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_SORT_AFTER_TEST, false)
+    var startupAutoTest by rememberMmkvBool(AppConfig.PREF_STARTUP_AUTO_TEST, true)
 
     val isVpn = mode == VPN
     val hevTunEnabled = isVpn && useHevTun
@@ -703,6 +704,12 @@ fun SettingsScreen(
                     summary = stringResource(R.string.summary_pref_auto_sort_after_test),
                     checked = autoSortAfterTest,
                     onCheckedChange = { autoSortAfterTest = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_startup_auto_test),
+                    summary = stringResource(R.string.summary_pref_startup_auto_test),
+                    checked = startupAutoTest,
+                    onCheckedChange = { startupAutoTest = it }
                 )
             }
 

@@ -611,4 +611,12 @@
     <string name="cloud_sync_4">Cloud 4 Sync</string>
     <string name="cloud_sync_5">Cloud 5 Sync</string>
     <string name="cloud_sync_6">Cloud 6 Sync</string>
+    <string name="title_sort_by_speed">Sắp xếp theo tốc độ</string>
+    <string name="title_test_speed">Kiểm tra tốc độ máy chủ hiện tại</string>
+    <string name="server_test_speed_value">%1$.1f MB/s</string>
+    <string name="toast_speed_connect_first">Hãy kết nối máy chủ trước khi kiểm tra tốc độ</string>
+    <string name="toast_speed_failed">Kiểm tra tốc độ thất bại, hãy kiểm tra máy chủ</string>
+    <string name="toast_speed_result">Tốc độ máy chủ hiện tại %1$.1f MB/s</string>
+    <string name="title_pref_startup_auto_test">Tự động kiểm tra khi khởi động</string>
+    <string name="summary_pref_startup_auto_test">Mỗi lần khởi động chỉ kiểm tra độ trễ một lần và sắp xếp danh sách</string>
 </resources>

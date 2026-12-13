@@ -617,4 +617,12 @@
     <string name="cloud_sync_4">Cloud 4 Sync</string>
     <string name="cloud_sync_5">Cloud 5 Sync</string>
     <string name="cloud_sync_6">Cloud 6 Sync</string>
+    <string name="title_sort_by_speed">Сортировать по скорости</string>
+    <string name="title_test_speed">Проверить скорость текущего сервера</string>
+    <string name="server_test_speed_value">%1$.1f МБ/с</string>
+    <string name="toast_speed_connect_first">Сначала подключитесь к серверу для проверки скорости</string>
+    <string name="toast_speed_failed">Не удалось проверить скорость, проверьте сервер</string>
+    <string name="toast_speed_result">Скорость текущего сервера %1$.1f МБ/с</string>
+    <string name="title_pref_startup_auto_test">Автопроверка при запуске</string>
+    <string name="summary_pref_startup_auto_test">Проверка задержки выполняется один раз за запуск, затем список сортируется</string>
 </resources>

@@ -32,6 +32,7 @@ import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.CloudCountryClassifier
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.ServerSpeedTester
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionUpdater
 import com.v2ray.ang.helper.MessageHelper
@@ -209,6 +210,7 @@ class MainViewModel(
     private var selectedGroupLoadJob: Job? = null
     private var reloadJob: Job? = null
     private var testResultFlushJob: Job? = null
+    private var speedTestJob: Job? = null
     private val pendingTestResults = mutableMapOf<String, LinkedHashMap<String, Long>>()
     private val testFlushMutex = Mutex()
 
@@ -244,7 +246,10 @@ class MainViewModel(
     private fun handleServiceEvent(event: MainServiceEvent) {
         when (event) {
             MainServiceEvent.StateRunning -> updateRunningState(true, clearTestingText = false)
-            MainServiceEvent.StateNotRunning -> updateRunningState(false, clearTestingText = false)
+            MainServiceEvent.StateNotRunning -> {
+                speedTestJob?.cancel()
+                updateRunningState(false, clearTestingText = false)
+            }
             MainServiceEvent.StateStartSuccess -> {
                 toastSuccess(R.string.toast_services_success)
                 updateRunningState(true)
@@ -455,6 +460,8 @@ class MainViewModel(
             MainAction.RemoveDuplicateServers -> removeDuplicateServerAsync()
             MainAction.RemoveInvalidServers -> removeInvalidServerAsync()
             MainAction.SortByTestResults -> sortByTestResultsAsync()
+            MainAction.SortBySpeed -> sortBySpeedAsync()
+            MainAction.TestSpeed -> testCurrentSpeed()
             MainAction.UpdateSubscriptions -> updateSubscriptionsOnly(uiState.value.selectedGroupId.ifEmpty { null })
             MainAction.ExportAll -> exportAllAsync()
             is MainAction.SelectGroup -> subscriptionIdChanged(action.groupId)
@@ -564,7 +571,8 @@ class MainViewModel(
             ServersCache(
                 guid = guid,
                 profile = profile.copy(),
-                testDelayMillis = affiliation?.testDelayMillis ?: 0L
+                testDelayMillis = affiliation?.testDelayMillis ?: 0L,
+                testSpeedBytesPerSecond = affiliation?.testSpeedBytesPerSecond ?: 0L
             )
         }
 
@@ -959,6 +967,79 @@ class MainViewModel(
         subs.forEach { sortByTestResultsForSub(it) }
     }
 
+    private fun sortBySpeedAsync() {
+        launchLoading {
+            withContext(ioDispatcher) {
+                try {
+                    sortBySpeedInternal()
+                    cacheMutex.withLock { groupDataCache.clear() }
+                    setupGroupTab(forceRefresh = true).join()
+                    val selectedGroup = uiState.value.selectedGroupId
+                    val firstServer = loadGroup(selectedGroup).firstOrNull()?.guid
+                    if (firstServer != null) {
+                        val target = LocateTarget(selectedGroup, firstServer)
+                        _uiState.update { it.copy(locateTarget = target) }
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.TAG, "Sort by download speed failed", e)
+                    toastError(R.string.toast_failure)
+                }
+            }
+        }
+    }
+
+    private fun sortBySpeedInternal() {
+        val subs = if (uiState.value.selectedGroupId.isEmpty()) {
+            getSubsList()
+        } else {
+            listOf(uiState.value.selectedGroupId)
+        }
+        subs.forEach { AngConfigManager.sortBySpeedForSub(it) }
+    }
+
+    /** Measures the selected server through the running tunnel; never runs in the background. */
+    private fun testCurrentSpeed() {
+        val state = _uiState.value
+        if (!state.isRunning) {
+            toast(R.string.toast_speed_connect_first)
+            return
+        }
+        val guid = state.selectedGuid
+        if (guid.isNullOrBlank()) {
+            toast(R.string.toast_speed_connect_first)
+            return
+        }
+        if (speedTestJob?.isActive == true) return
+
+        speedTestJob = viewModelScope.launch {
+            try {
+                val bytesPerSecond = withContext(ioDispatcher) { ServerSpeedTester.measure() }
+                if (bytesPerSecond <= 0L) {
+                    toastError(R.string.toast_speed_failed)
+                    return@launch
+                }
+                withContext(ioDispatcher) {
+                    MmkvManager.encodeServerTestSpeedBytesPerSecond(guid, bytesPerSecond)
+                    cacheMutex.withLock { groupDataCache.clear() }
+                }
+                setupGroupTab(forceRefresh = true).join()
+                toastSuccess(
+                    app.getString(
+                        R.string.toast_speed_result,
+                        bytesPerSecond / 1024f / 1024f
+                    )
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                LogUtil.e(AppConfig.TAG, "Current server speed test failed", error)
+                toastError(R.string.toast_speed_failed)
+            }
+        }
+    }
+
     fun subscriptionIdChanged(id: String) {
         if (_uiState.value.groups.none { it.id == id }) return
         mutableServerGroupState(id)
@@ -1067,6 +1148,7 @@ class MainViewModel(
 
     // ---------- Testing ----------
     fun cancelAllPing() {
+        speedTestJob?.cancel()
         bulkTestJobs.values.forEach { it.cancel() }
         bulkTestJobs.clear()
         testRequests.cancelBulks()
@@ -1160,6 +1242,7 @@ class MainViewModel(
     private fun scheduleStartupLatencyTest() {
         if (startupTestScheduled) return
         startupTestScheduled = true
+        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_STARTUP_AUTO_TEST, true)) return
         viewModelScope.launch {
             delay(STARTUP_LATENCY_TEST_DELAY_MS)
             if (uiState.value.isTesting) return@launch

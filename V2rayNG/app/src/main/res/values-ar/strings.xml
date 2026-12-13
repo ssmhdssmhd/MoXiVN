@@ -621,4 +621,12 @@
     <string name="cloud_sync_4">Cloud 4 Sync</string>
     <string name="cloud_sync_5">Cloud 5 Sync</string>
     <string name="cloud_sync_6">Cloud 6 Sync</string>
+    <string name="title_sort_by_speed">الفرز حسب السرعة</string>
+    <string name="title_test_speed">اختبار سرعة الخادم الحالي</string>
+    <string name="server_test_speed_value">%1$.1f MB/s</string>
+    <string name="toast_speed_connect_first">اتصل بخادم قبل اختبار السرعة</string>
+    <string name="toast_speed_failed">فشل اختبار السرعة، تحقق من الخادم</string>
+    <string name="toast_speed_result">سرعة الخادم الحالي %1$.1f MB/s</string>
+    <string name="title_pref_startup_auto_test">اختبار تلقائي عند بدء التشغيل</string>
+    <string name="summary_pref_startup_auto_test">يتم تنفيذ اختبار التأخير مرة واحدة في كل تشغيل ثم فرز القائمة</string>
 </resources>

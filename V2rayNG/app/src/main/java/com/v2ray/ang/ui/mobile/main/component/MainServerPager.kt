@@ -80,6 +80,7 @@ internal data class ServerRowUiModel(
     val statistics: String,
     val typeDescription: String,
     val testDelayMillis: Long,
+    val testSpeedBytesPerSecond: Long = 0L,
     val subscriptionBadge: String,
 )
 
@@ -116,6 +117,7 @@ internal fun buildServerRowUiModel(
             ?: AngConfigManager.generateDescription(profile),
         typeDescription = serverProtocolDescription(profile),
         testDelayMillis = server.testDelayMillis,
+        testSpeedBytesPerSecond = server.testSpeedBytesPerSecond,
         subscriptionBadge = subscriptionRemarks.firstOrNull()?.toString().orEmpty(),
     )
 }
@@ -388,6 +390,17 @@ private fun ServerListItem(
     } else {
         stringResource(R.string.server_test_delay_value, row.testDelayMillis)
     }
+    val speedResult = if (row.testSpeedBytesPerSecond <= 0L) {
+        ""
+    } else {
+        stringResource(
+            R.string.server_test_speed_value,
+            row.testSpeedBytesPerSecond / 1024f / 1024f
+        )
+    }
+    val testSummary = listOf(testResult, speedResult)
+        .filter { it.isNotEmpty() }
+        .joinToString("  ·  ")
     val selectedStateDescription = if (isSelected) {
         stringResource(R.string.acc_selected_server)
     } else {
@@ -509,7 +522,7 @@ private fun ServerListItem(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    testResult,
+                    testSummary,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (row.testDelayMillis < 0L) colorPingRed else colorPing,
                     maxLines = 1,

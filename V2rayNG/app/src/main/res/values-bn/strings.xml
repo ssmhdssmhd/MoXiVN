@@ -613,4 +613,12 @@
     <string name="cloud_sync_4">Cloud 4 Sync</string>
     <string name="cloud_sync_5">Cloud 5 Sync</string>
     <string name="cloud_sync_6">Cloud 6 Sync</string>
+    <string name="title_sort_by_speed">গতি অনুযায়ী সাজান</string>
+    <string name="title_test_speed">বর্তমান সার্ভারের গতি পরীক্ষা করুন</string>
+    <string name="server_test_speed_value">%1$.1f MB/s</string>
+    <string name="toast_speed_connect_first">গতি পরীক্ষা করার আগে একটি সার্ভারে সংযোগ করুন</string>
+    <string name="toast_speed_failed">গতি পরীক্ষা ব্যর্থ হয়েছে, সার্ভারটি দেখুন</string>
+    <string name="toast_speed_result">বর্তমান সার্ভারের গতি %1$.1f MB/s</string>
+    <string name="title_pref_startup_auto_test">চালুর সময় স্বয়ংক্রিয় পরীক্ষা</string>
+    <string name="summary_pref_startup_auto_test">প্রতি চালুতে কেবল একবার বিলম্ব পরীক্ষা করে তালিকা সাজানো হয়</string>
 </resources>

@@ -615,4 +615,12 @@
     <string name="cloud_sync_4">Cloud 4 Sync</string>
     <string name="cloud_sync_5">Cloud 5 Sync</string>
     <string name="cloud_sync_6">Cloud 6 Sync</string>
+    <string name="title_sort_by_speed">Sürətə görə çeşidlə</string>
+    <string name="title_test_speed">Cari serverin sürətini yoxla</string>
+    <string name="server_test_speed_value">%1$.1f MB/s</string>
+    <string name="toast_speed_connect_first">Sürəti yoxlamaq üçün əvvəlcə serverə qoşulun</string>
+    <string name="toast_speed_failed">Sürət yoxlaması uğursuz oldu, serveri yoxlayın</string>
+    <string name="toast_speed_result">Cari serverin sürəti %1$.1f MB/s</string>
+    <string name="title_pref_startup_auto_test">Başlanğıcda avtomatik yoxlama</string>
+    <string name="summary_pref_startup_auto_test">Hər işə salınmada gecikmə yoxlaması bir dəfə aparılır və siyahı çeşidlənir</string>
 </resources>
