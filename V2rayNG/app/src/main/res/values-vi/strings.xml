@@ -622,4 +622,5 @@
     <string name="sub_health_ok">Thành công · %1$d nút · %2$d ms</string>
     <string name="sub_health_failed">Cập nhật thất bại</string>
     <string name="title_filter_protocol">Giao thức</string>
+    <string name="cloud_sync_7">Cloud 7 Sync</string>
 </resources>

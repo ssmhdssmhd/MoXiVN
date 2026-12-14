@@ -183,6 +183,14 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
         syncCloudSubscription(AppConfig.CLOUD_SUB_URL_6, AppConfig.CLOUD_SUB_REMARKS_6)
     }
 
+    /**
+     * Creates the built-in "云端 7" subscription when missing, then syncs the Cloudflare free-node
+     * list. The host rejects mainland requests, so this update relies on the local proxy relay.
+     */
+    fun syncCloudSubscription7() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL_7, AppConfig.CLOUD_SUB_REMARKS_7)
+    }
+
     private fun syncCloudSubscription(url: String, remarks: String) {
         if (!AppConfig.shouldShowCloudSubscription(
                 url,

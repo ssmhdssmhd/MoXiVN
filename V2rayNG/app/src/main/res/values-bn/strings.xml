@@ -624,4 +624,5 @@
     <string name="sub_health_ok">সফল · %1$d নোড · %2$d ms</string>
     <string name="sub_health_failed">আপডেট ব্যর্থ হয়েছে</string>
     <string name="title_filter_protocol">প্রোটোকল</string>
+    <string name="cloud_sync_7">Cloud 7 Sync</string>
 </resources>

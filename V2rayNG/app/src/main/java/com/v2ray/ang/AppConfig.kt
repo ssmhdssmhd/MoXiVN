@@ -176,6 +176,14 @@ object AppConfig {
     const val CLOUD_SUB_URL_6 =
         "https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub"
     const val CLOUD_SUB_REMARKS_6 = "云端 6"
+
+    /**
+     * Cloudflare-hosted free-node collection. The host blocks mainland requests, so updates must
+     * go through a relay: the update path tries the local proxy first and only then the direct
+     * connection.
+     */
+    const val CLOUD_SUB_URL_7 = "https://shadows-back.pages.dev/all"
+    const val CLOUD_SUB_REMARKS_7 = "云端 7"
     val BUILTIN_CLOUD_SUBSCRIPTION_URLS = setOf(
         CLOUD_SUB_URL,
         CLOUD_SUB_URL_2,
@@ -183,6 +191,7 @@ object AppConfig {
         CLOUD_SUB_URL_4,
         CLOUD_SUB_URL_5,
         CLOUD_SUB_URL_6,
+        CLOUD_SUB_URL_7,
     )
 
     fun isBuiltinCloudSubscriptionUrl(url: String): Boolean =

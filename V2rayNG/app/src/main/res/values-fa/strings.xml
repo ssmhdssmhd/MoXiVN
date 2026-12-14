@@ -624,4 +624,5 @@
     <string name="sub_health_ok">موفق · %1$d گره · %2$d ms</string>
     <string name="sub_health_failed">به‌روزرسانی ناموفق بود</string>
     <string name="title_filter_protocol">پروتکل</string>
+    <string name="cloud_sync_7">Cloud 7 Sync</string>
 </resources>

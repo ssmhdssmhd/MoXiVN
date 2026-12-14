@@ -628,4 +628,5 @@
     <string name="sub_health_ok">Успешно · %1$d узлов · %2$d мс</string>
     <string name="sub_health_failed">Обновление не удалось</string>
     <string name="title_filter_protocol">Протокол</string>
+    <string name="cloud_sync_7">Cloud 7 Sync</string>
 </resources>
