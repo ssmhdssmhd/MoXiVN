@@ -236,7 +236,7 @@ fun MainScreen(
                                 end = innerPadding.calculateEndPadding(layoutDirection)
                             )
                     ) {
-                        if (groups.size > 1) {
+                        if (groups.size > 1 && searchQuery.isBlank()) {
                             GroupTabBar(
                                 groups = groups,
                                 selectedTabIndex = pagerState.currentPage.coerceIn(0, groups.lastIndex),
@@ -256,7 +256,10 @@ fun MainScreen(
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (uiState.selectedGroupId in uiState.cloudGroupIds && uiState.cloudCountries.isNotEmpty()) {
+                            if (searchQuery.isBlank() &&
+                                uiState.selectedGroupId in uiState.cloudGroupIds &&
+                                uiState.cloudCountries.isNotEmpty()
+                            ) {
                                 Box {
                                     val selectedCountry = uiState.cloudCountries
                                         .firstOrNull { it.code == uiState.selectedCloudCountryCode }
@@ -324,20 +327,46 @@ fun MainScreen(
                             }
                         }
 
-                        HorizontalPager(
-                            state = pagerState,
-                            modifier = Modifier.fillMaxSize(),
-                            userScrollEnabled = true,
-                            beyondViewportPageCount = 1,
-                            key = { page -> groups.getOrNull(page)?.id ?: "group-page-$page" }
-                        ) { page ->
-                            val group = groups.getOrNull(page) ?: return@HorizontalPager
+                        if (searchQuery.isBlank()) {
+                            HorizontalPager(
+                                state = pagerState,
+                                modifier = Modifier.fillMaxSize(),
+                                userScrollEnabled = true,
+                                beyondViewportPageCount = 1,
+                                key = { page -> groups.getOrNull(page)?.id ?: "group-page-$page" }
+                            ) { page ->
+                                val group = groups.getOrNull(page) ?: return@HorizontalPager
 
+                                GroupPagerPage(
+                                    groupId = group.id,
+                                    mainViewModel = mainViewModel,
+                                    selectedGuid = selectedGuid,
+                                    locateTarget = uiState.locateTarget,
+                                    doubleColumnDisplay = doubleColumnDisplay,
+                                    searchQuery = searchQuery,
+                                    onSelectServer = { guid -> onAction(MainAction.SelectServer(guid)) },
+                                    onEditServer = { guid, profile -> onAction(MainAction.EditServer(guid, profile)) },
+                                    onShareServer = { guid, profile ->
+                                        shareTarget = Triple(guid, profile, false)
+                                    },
+                                    onMoreServer = { guid, profile ->
+                                        shareTarget = Triple(guid, profile, true)
+                                    },
+                                    onRemoveServer = removeServer,
+                                    contentPadding = PaddingValues(
+                                        start = 0.dp,
+                                        top = 0.dp,
+                                        end = 0.dp,
+                                        bottom = bottomBarHeight + 8.dp
+                                    )
+                                )
+                            }
+                        } else {
                             GroupPagerPage(
-                                groupId = group.id,
+                                groupId = SEARCH_RESULTS_GROUP_ID,
                                 mainViewModel = mainViewModel,
                                 selectedGuid = selectedGuid,
-                                locateTarget = uiState.locateTarget,
+                                locateTarget = null,
                                 doubleColumnDisplay = doubleColumnDisplay,
                                 searchQuery = searchQuery,
                                 onSelectServer = { guid -> onAction(MainAction.SelectServer(guid)) },

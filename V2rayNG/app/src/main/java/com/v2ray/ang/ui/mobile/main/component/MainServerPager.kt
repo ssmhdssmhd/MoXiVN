@@ -73,6 +73,12 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.math.abs
 
+/**
+ * Virtual group id holding the aggregated matches of a search across every subscription. It is not
+ * a subscription GUID, so it never collides with a stored group.
+ */
+internal const val SEARCH_RESULTS_GROUP_ID = "__search_results__"
+
 internal data class ServerRowUiModel(
     val guid: String,
     val profile: ProfileItem,

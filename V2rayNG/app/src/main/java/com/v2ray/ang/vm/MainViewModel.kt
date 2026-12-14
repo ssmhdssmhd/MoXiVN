@@ -42,6 +42,7 @@ import com.v2ray.ang.ui.mobile.main.MainServiceEvent
 import com.v2ray.ang.ui.mobile.main.MainStatus
 import com.v2ray.ang.ui.mobile.main.MainTestRequests
 import com.v2ray.ang.ui.mobile.main.MainUiState
+import com.v2ray.ang.ui.mobile.main.component.SEARCH_RESULTS_GROUP_ID
 import com.v2ray.ang.ui.mobile.main.component.ServerGroupUiState
 import com.v2ray.ang.ui.mobile.main.component.ServerRowUiModel
 import com.v2ray.ang.ui.mobile.main.component.buildServerRowUiModel
@@ -107,7 +108,6 @@ class MainViewModel(
 ) : BaseViewModel(application) {
 
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-    private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default
     private val preloadDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
 
     // Probe results are finite and must remain lossless until the ViewModel coalesces them.
@@ -738,6 +738,10 @@ class MainViewModel(
                     )
                 }
                 groups.forEach { mutableServerGroupState(it.id) }
+                // The virtual search group is dropped with the stale group states above.
+                if (uiState.value.searchQuery.isNotBlank()) {
+                    rebuildSearchResults()
+                }
 
                 if (groups.isEmpty()) {
                     cacheMutex.withLock { groupDataCache.clear() }
@@ -1088,7 +1092,7 @@ class MainViewModel(
         savedStateHandle[SEARCH_QUERY_KEY] = keyword
         _uiState.update { it.copy(searchQuery = keyword) }
         filterJob?.cancel()
-        filterJob = viewModelScope.launch(defaultDispatcher) {
+        filterJob = viewModelScope.launch(ioDispatcher) {
             delay(300)
             val snapshot = cacheMutex.withLock { groupDataCache.toMap() }
             ensureActive()
@@ -1096,7 +1100,41 @@ class MainViewModel(
                 ensureActive()
                 updateGroupUi(groupId, servers)
             }
+            rebuildSearchResults()
         }
+    }
+
+    /**
+     * Collects matches from every subscription so a search is not limited to the visible group.
+     * Results live in a virtual group and are rebuilt whenever the query or filters change.
+     */
+    private suspend fun rebuildSearchResults() {
+        val state = uiState.value
+        val keyword = state.searchQuery.trim()
+        if (keyword.isEmpty()) {
+            mutableServerGroupState(SEARCH_RESULTS_GROUP_ID).value = ServerGroupUiState()
+            return
+        }
+        state.groups.forEach { group ->
+            currentCoroutineContext().ensureActive()
+            loadGroup(group.id)
+        }
+        val servers = cacheMutex.withLock {
+            val seen = HashSet<String>()
+            groupDataCache.values.asSequence()
+                .flatten()
+                .filter { seen.add(it.guid) }
+                .toList()
+        }
+        val matches = ServerProtocolFilter.apply(
+            applyKeywordFilter(servers, keyword),
+            state.selectedProtocolFilter
+        )
+        mutableServerGroupState(SEARCH_RESULTS_GROUP_ID).value = ServerGroupUiState(
+            servers = matches,
+            rows = buildServerRows("", matches),
+            isFiltered = true,
+        )
     }
 
     fun selectProtocolFilter(protocol: String) {
@@ -1107,13 +1145,14 @@ class MainViewModel(
         }
         _uiState.update { it.copy(selectedProtocolFilter = normalized) }
         filterJob?.cancel()
-        filterJob = viewModelScope.launch(defaultDispatcher) {
+        filterJob = viewModelScope.launch(ioDispatcher) {
             val snapshot = cacheMutex.withLock { groupDataCache.toMap() }
             ensureActive()
             snapshot.forEach { (groupId, servers) ->
                 ensureActive()
                 updateGroupUi(groupId, servers)
             }
+            rebuildSearchResults()
         }
     }
 

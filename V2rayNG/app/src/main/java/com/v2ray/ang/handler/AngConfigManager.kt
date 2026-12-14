@@ -563,6 +563,10 @@ object AngConfigManager {
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
             }
+            if (notModified && MmkvManager.decodeServerList(it.guid).isEmpty()) {
+                // Nothing cached to keep, so the 304 is useless and a full download is required.
+                notModified = false
+            }
             if (!notModified && configText.isEmpty()) {
                 configText = try {
                     val fallbackHeaders: (Headers) -> Unit = { headers ->
