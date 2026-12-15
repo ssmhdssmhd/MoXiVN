@@ -29,4 +29,20 @@ class ServerTestOrderTest {
 
         assertEquals(listOf("a", "b"), ServerTestOrder.bySpeed(stats))
     }
+
+    @Test
+    fun partialResultsAscendWhileUntestedAndFailedSink() {
+        val stats = listOf(
+            ServerTestOrder.Stat("untested-a", 0L, 0L),
+            ServerTestOrder.Stat("slow", 210L, 0L),
+            ServerTestOrder.Stat("failed", -1L, 0L),
+            ServerTestOrder.Stat("fast", 35L, 0L),
+            ServerTestOrder.Stat("untested-b", 0L, 0L),
+        )
+
+        assertEquals(
+            listOf("fast", "slow", "untested-a", "untested-b", "failed"),
+            ServerTestOrder.byDelay(stats)
+        )
+    }
 }

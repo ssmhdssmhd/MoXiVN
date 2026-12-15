@@ -356,9 +356,17 @@ class MainViewModel(
         }
         updates.forEach { (groupId, values) ->
             mutableServerGroupState(groupId).update { current ->
+                val servers = applyTestDelayResults(current.servers, values)
+                val rows = applyTestDelayResultsToRows(current.rows, values)
+                // Results stream in every TEST_RESULT_FLUSH_INTERVAL_MS; reorder immediately so the
+                // fastest servers surface while the rest are still being probed.
+                val orderedGuids = ServerTestOrder.byDelay(
+                    rows.map { ServerTestOrder.Stat(it.guid, it.testDelayMillis, 0L) }
+                )
+                val rank = orderedGuids.withIndex().associate { (index, guid) -> guid to index }
                 current.copy(
-                    servers = applyTestDelayResults(current.servers, values),
-                    rows = applyTestDelayResultsToRows(current.rows, values),
+                    servers = servers.sortedBy { rank[it.guid] ?: Int.MAX_VALUE },
+                    rows = rows.sortedBy { rank[it.guid] ?: Int.MAX_VALUE },
                 )
             }
         }
