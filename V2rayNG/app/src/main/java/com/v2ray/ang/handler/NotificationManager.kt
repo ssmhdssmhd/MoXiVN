@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
+import android.os.PowerManager
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import com.v2ray.ang.AppConfig
@@ -24,7 +25,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.math.min
 
 object NotificationManager {
     private const val NOTIFICATION_ID = 1
@@ -32,29 +32,48 @@ object NotificationManager {
     private const val NOTIFICATION_PENDING_INTENT_STOP_V2RAY = 1
     private const val NOTIFICATION_PENDING_INTENT_RESTART_V2RAY = 2
     private const val NOTIFICATION_ICON_THRESHOLD = 3000
-    private const val QUERY_INTERVAL_MS = 3000L
+
+    // Poll fast only while the screen is on; trim background wakeups to keep the service cheap.
+    private const val FOREGROUND_QUERY_INTERVAL_MS = 3000L
+    private const val BACKGROUND_QUERY_INTERVAL_MS = 20000L
+    private const val DELAY_ONLY_QUERY_INTERVAL_MS = 60000L
 
     private var lastQueryTime = 0L
     private var mBuilder: NotificationCompat.Builder? = null
     private var speedNotificationJob: Job? = null
     private var mNotificationManager: NotificationManager? = null
+    private var currentConfig: ProfileItem? = null
 
     /**
-     * Starts the speed notification.
-     * @param currentConfig The current profile configuration.
+     * Starts the traffic/delay refresher for the foreground notification.
+     * Runs for as long as the core is up; the interval adapts to screen state.
      */
     fun startSpeedNotification() {
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) != true) return
         if (speedNotificationJob != null || CoreServiceManager.isRunning() == false) return
-
-        var lastZeroSpeed = false
 
         speedNotificationJob = CoroutineScope(Dispatchers.IO).launch {
             while (isActive) {
-                lastZeroSpeed = updateSpeedNotificationOnce(lastZeroSpeed)
-                delay(QUERY_INTERVAL_MS)
+                runCatching { updateSpeedNotificationOnce() }
+                    .onFailure { LogUtil.e(AppConfig.TAG, "notification refresh failed", it) }
+                delay(queryInterval())
             }
         }
+    }
+
+    private fun queryInterval(): Long = when {
+        MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) == false ->
+            DELAY_ONLY_QUERY_INTERVAL_MS
+
+        isScreenInteractive() -> FOREGROUND_QUERY_INTERVAL_MS
+        else -> BACKGROUND_QUERY_INTERVAL_MS
+    }
+
+    /** Screen state decides the polling rate; a missing PowerManager keeps the fast path. */
+    private fun isScreenInteractive(): Boolean {
+        val service = getService() ?: return true
+        val powerManager = service.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            ?: return true
+        return powerManager.isInteractive
     }
 
     /**
@@ -63,6 +82,7 @@ object NotificationManager {
      */
     fun showNotification(currentConfig: ProfileItem?) {
         val service = getService() ?: return
+        this.currentConfig = currentConfig
 
         // Reset last query time to avoid querying stats too soon after showing the notification
         lastQueryTime = System.currentTimeMillis()
@@ -94,6 +114,7 @@ object NotificationManager {
         mBuilder = NotificationCompat.Builder(service, channelId)
             .setSmallIcon(R.drawable.ic_stat_name)
             .setContentTitle(currentConfig?.remarks ?: service.getString(R.string.app_name))
+            .setContentText(buildStatsText(0.0, 0.0))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
             .setShowWhen(false)
@@ -134,6 +155,7 @@ object NotificationManager {
         service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
 
         mBuilder = null
+        currentConfig = null
         speedNotificationJob?.cancel()
         speedNotificationJob = null
         mNotificationManager = null
@@ -205,39 +227,33 @@ object NotificationManager {
     }
 
     /**
-     * Appends the speed string to the given text.
-     * @param text The text to append to.
-     * @param name The name of the tag.
-     * @param up The uplink speed.
-     * @param down The downlink speed.
+     * Builds the collapsed notification line: last measured latency plus live up/down rates.
      */
-    private fun appendSpeedString(text: StringBuilder, name: String?, up: Double, down: Double) {
-        var n = name ?: "no tag"
-        n = n.take(min(n.length, 6))
-        text.append(n)
-        for (i in n.length..6 step 2) {
-            text.append("\t")
+    private fun buildStatsText(up: Double, down: Double): String {
+        val service = getService() ?: return ""
+        val delayMillis = currentConfig?.guid
+            ?.let { MmkvManager.decodeServerAffiliationInfo(it)?.testDelayMillis } ?: 0L
+        val delayText = if (delayMillis > 0L) "$delayMillis ms" else "—"
+        return if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) == false) {
+            service.getString(R.string.notification_delay_text, delayText)
+        } else {
+            service.getString(
+                R.string.notification_speed_text,
+                delayText,
+                up.toLong().toSpeedString(),
+                down.toLong().toSpeedString(),
+            )
         }
-        text.append("•  ${up.toLong().toSpeedString()}↑  ${down.toLong().toSpeedString()}↓\n")
     }
 
     /**
-     * Updates the speed notification once.
-     * Queries traffic stats, separates proxy and direct, and updates the notification.
-     * @param lastZeroSpeed The previous zero speed state.
-     * @return The current zero speed state.
+     * Reads cumulative outbound counters and refreshes the notification text once.
      */
-    private fun updateSpeedNotificationOnce(lastZeroSpeed: Boolean): Boolean {
+    private fun updateSpeedNotificationOnce() {
         val queryTime = System.currentTimeMillis()
-        val sinceLastQueryIn = (queryTime - lastQueryTime)
-
-        // If the query interval is too short, skip this round to avoid excessive CPU usage
-        if (sinceLastQueryIn < QUERY_INTERVAL_MS) {
-            LogUtil.w(AppConfig.TAG, "Query interval too short: ${sinceLastQueryIn}ms, skipping")
-            lastQueryTime = queryTime
-            return lastZeroSpeed
-        }
-        val sinceLastQueryInSeconds = sinceLastQueryIn / 1000.0
+        val elapsedMillis = (queryTime - lastQueryTime).coerceAtLeast(1L)
+        lastQueryTime = queryTime
+        val elapsedSeconds = elapsedMillis / 1000.0
 
         var proxyUplink = 0L
         var proxyDownlink = 0L
@@ -265,24 +281,9 @@ object NotificationManager {
 
         val proxyTotal = proxyUplink + proxyDownlink
         val directTotal = directUplink + directDownlink
-        val zeroSpeed = proxyTotal + directTotal == 0L
-        if (!zeroSpeed || !lastZeroSpeed) {
-            val text = StringBuilder()
-            appendSpeedString(
-                text, AppConfig.TAG_PROXY,
-                proxyUplink / sinceLastQueryInSeconds,
-                proxyDownlink / sinceLastQueryInSeconds
-            )
-
-            appendSpeedString(
-                text, AppConfig.TAG_DIRECT,
-                directUplink / sinceLastQueryInSeconds,
-                directDownlink / sinceLastQueryInSeconds
-            )
-            updateNotification(text.toString(), proxyTotal, directTotal)
-        }
-        lastQueryTime = queryTime
-        return zeroSpeed
+        val up = (proxyUplink + directUplink) / elapsedSeconds
+        val down = (proxyDownlink + directDownlink) / elapsedSeconds
+        updateNotification(buildStatsText(up, down), proxyTotal, directTotal)
     }
 
     /**

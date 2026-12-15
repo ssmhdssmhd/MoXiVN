@@ -627,4 +627,10 @@
     <string name="server_test_failed">不可用</string>
     <string name="cloud_sync_8">云端 8 同步</string>
     <string name="cloud_sync_9">云端 9 同步</string>
+    <string name="notification_speed_text">%1$s · ↑%2$s ↓%3$s</string>
+    <string name="notification_delay_text">延迟 %1$s</string>
+    <string name="title_pref_auto_switch_node">自动切换节点</string>
+    <string name="summary_pref_auto_switch_node">延迟测试后，若当前节点不可用则自动切换到可用的最快节点。默认关闭。</string>
+    <string name="title_pref_background_sub_update">后台自动更新订阅</string>
+    <string name="summary_pref_background_sub_update">应用关闭后仍定时刷新订阅，会唤醒设备耗电，默认关闭。</string>
 </resources>

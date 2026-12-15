@@ -114,6 +114,13 @@ object SubscriptionUpdater {
     ) {
         val subItem = MmkvManager.decodeSubscription(subId) ?: return
         val rw = RemoteWorkManager.getInstance(context)
+        // Background periodic updates stay off unless the user opts in; each enabled subscription
+        // would otherwise get its own worker and wake the device on a timer.
+        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_BACKGROUND_SUB_UPDATE, false)) {
+            cancelOne(context, subId)
+            LogUtil.d(AppConfig.TAG, "SubscriptionUpdater: background updates disabled, skip")
+            return
+        }
         if (!subItem.autoUpdate) {
             cancelOne(context, subId)
             LogUtil.d(AppConfig.TAG, "SubscriptionUpdater: cancelled task for ${subItem.remarks}")

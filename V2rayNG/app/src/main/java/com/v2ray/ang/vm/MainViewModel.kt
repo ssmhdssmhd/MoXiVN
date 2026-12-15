@@ -25,6 +25,7 @@ import com.v2ray.ang.dto.entities.ServerAffiliationInfo
 import com.v2ray.ang.dto.entities.ServersCache
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
+import com.v2ray.ang.core.CoreServiceManager
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
@@ -1336,6 +1337,7 @@ class MainViewModel(
             // Manual and startup tests both sort, so the fastest server always ends up on top.
             sortByTestResultsForSub(request.groupId)
             updateGroupUi(request.groupId, loadGroup(request.groupId, forceRefresh = true))
+            autoSwitchToFastestIfNeeded(request.groupId)
         }
         if (isStartupGroup) {
             startupGroupsInFlight.remove(request.groupId)
@@ -1343,6 +1345,28 @@ class MainViewModel(
                 startNextStartupLatencyTest()
             }
         }
+    }
+
+    /**
+     * Opt-in failover: after a latency run, move to the fastest usable server of the group when the
+     * selected one is missing from it or measured as unreachable. Disabled by default.
+     */
+    private suspend fun autoSwitchToFastestIfNeeded(groupId: String) {
+        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_SWITCH_NODE, false)) return
+        val usable = loadGroup(groupId)
+            .filterNot { CoreSecurityPolicy.isRejectedByCore(it.profile) }
+            .filter { it.testDelayMillis > 0L }
+        val fastest = usable.minByOrNull { it.testDelayMillis } ?: return
+        val current = getSelectServer()
+        if (current == fastest.guid) return
+        // Keep the user's choice while it is still present and reachable in this group.
+        if (current != null && usable.any { it.guid == current }) return
+        setSelectServer(fastest.guid)
+        _uiState.update { it.copy(selectedGuid = fastest.guid) }
+        if (CoreServiceManager.isRunning()) {
+            MessageHelper.sendMsg2Service(app, AppConfig.MSG_STATE_RESTART, "")
+        }
+        LogUtil.i(AppConfig.TAG, "Auto switched to fastest server in group $groupId")
     }
 
     fun triggerLocateSelectedServer() {

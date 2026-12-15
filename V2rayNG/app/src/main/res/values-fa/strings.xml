@@ -629,4 +629,10 @@
     <string name="server_test_failed">در دسترس نیست</string>
     <string name="cloud_sync_8">Cloud 8 Sync</string>
     <string name="cloud_sync_9">Cloud 9 Sync</string>
+    <string name="notification_speed_text">%1$s · ↑%2$s ↓%3$s</string>
+    <string name="notification_delay_text">Latency %1$s</string>
+    <string name="title_pref_auto_switch_node">Auto switch server</string>
+    <string name="summary_pref_auto_switch_node">After a latency test, switch to the fastest reachable server when the selected one is unusable. Off by default.</string>
+    <string name="title_pref_background_sub_update">Background subscription updates</string>
+    <string name="summary_pref_background_sub_update">Refresh subscriptions on a timer while the app is closed. Wakes the device, so it is off by default.</string>
 </resources>

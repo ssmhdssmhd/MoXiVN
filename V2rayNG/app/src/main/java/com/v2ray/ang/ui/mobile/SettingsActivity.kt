@@ -136,7 +136,7 @@ fun SettingsScreen(
     var socksEnableUdp by rememberMmkvBool(AppConfig.PREF_SOCKS_ENABLE_UDP, AppConfig.DEFAULT_SOCKS_ENABLE_UDP)
     var proxySharing by rememberMmkvBool(AppConfig.PREF_PROXY_SHARING, false)
 
-    var speedEnabled by rememberMmkvBool(AppConfig.PREF_SPEED_ENABLED, false)
+    var speedEnabled by rememberMmkvBool(AppConfig.PREF_SPEED_ENABLED, true)
     var confirmRemove by rememberMmkvBool(AppConfig.PREF_CONFIRM_REMOVE, false)
     var doubleColumnDisplay by rememberMmkvBool(AppConfig.PREF_DOUBLE_COLUMN_DISPLAY, false)
     var groupAllDisplay by rememberMmkvBool(AppConfig.PREF_GROUP_ALL_DISPLAY, false)
@@ -169,6 +169,8 @@ fun SettingsScreen(
     var autoRemoveInvalidAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false)
     var autoSortAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_SORT_AFTER_TEST, false)
     var startupAutoTest by rememberMmkvBool(AppConfig.PREF_STARTUP_AUTO_TEST, true)
+    var autoSwitchNode by rememberMmkvBool(AppConfig.PREF_AUTO_SWITCH_NODE, false)
+    var backgroundSubUpdate by rememberMmkvBool(AppConfig.PREF_BACKGROUND_SUB_UPDATE, false)
 
     val isVpn = mode == VPN
     val hevTunEnabled = isVpn && useHevTun
@@ -710,6 +712,18 @@ fun SettingsScreen(
                     summary = stringResource(R.string.summary_pref_startup_auto_test),
                     checked = startupAutoTest,
                     onCheckedChange = { startupAutoTest = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_auto_switch_node),
+                    summary = stringResource(R.string.summary_pref_auto_switch_node),
+                    checked = autoSwitchNode,
+                    onCheckedChange = { autoSwitchNode = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_background_sub_update),
+                    summary = stringResource(R.string.summary_pref_background_sub_update),
+                    checked = backgroundSubUpdate,
+                    onCheckedChange = { backgroundSubUpdate = it }
                 )
             }
 
