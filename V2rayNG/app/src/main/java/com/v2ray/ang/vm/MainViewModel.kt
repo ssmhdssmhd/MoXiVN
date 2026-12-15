@@ -31,6 +31,7 @@ import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.CloudCountryClassifier
+import com.v2ray.ang.handler.CoreSecurityPolicy
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.ServerProtocolFilter
 import com.v2ray.ang.handler.ServerSpeedTester
@@ -423,7 +424,9 @@ class MainViewModel(
 
     private fun currentServers(): List<ServersCache> {
         val state = uiState.value
+        // Skip nodes the running core rejects, otherwise every probe burns a timeout.
         val servers = mutableServerGroupState(state.selectedGroupId).value.servers
+            .filterNot { CoreSecurityPolicy.isRejectedByCore(it.profile) }
         return if (state.selectedGroupId !in state.cloudGroupIds || state.selectedCloudCountryCode.isEmpty()) {
             servers
         } else {
@@ -625,14 +628,17 @@ class MainViewModel(
         } else {
             protocolFilteredServers
         }
-        // Failed probes (delay -1) are hidden from the list so sorting only reorders usable servers.
-        // They stay in storage, keep being retested, and reappear once a probe succeeds.
-        val visibleServers = countryFilteredServers.filter { it.testDelayMillis >= 0L }
-        val hidUnavailable = visibleServers.size != countryFilteredServers.size
+        // Failed probes (delay -1) and plaintext nodes the core refuses are hidden from the list, so
+        // sorting only reorders usable servers. Both stay in storage and remain listed in the
+        // subscription itself.
+        val visibleServers = countryFilteredServers.filter {
+            it.testDelayMillis >= 0L && !CoreSecurityPolicy.isRejectedByCore(it.profile)
+        }
+        val hidServers = visibleServers.size != countryFilteredServers.size
         mutableServerGroupState(groupId).value = ServerGroupUiState(
             servers = filteredServers,
             rows = buildServerRows(groupId, visibleServers),
-            isFiltered = hidUnavailable ||
+            isFiltered = hidServers ||
                 keyword.isNotEmpty() ||
                 state.selectedProtocolFilter.isNotEmpty() ||
                 (groupId in state.cloudGroupIds && state.selectedCloudCountryCode.isNotEmpty())
@@ -1078,7 +1084,7 @@ class MainViewModel(
         val matches = ServerProtocolFilter.apply(
             applyKeywordFilter(servers, keyword),
             state.selectedProtocolFilter
-        )
+        ).filterNot { CoreSecurityPolicy.isRejectedByCore(it.profile) }
         mutableServerGroupState(SEARCH_RESULTS_GROUP_ID).value = ServerGroupUiState(
             servers = matches,
             rows = buildServerRows("", matches),
