@@ -626,4 +626,5 @@
     <string name="title_filter_protocol">پروتکل</string>
     <string name="cloud_sync_7">Cloud 7 Sync</string>
     <string name="title_test_latency">آزمایش تأخیر</string>
+    <string name="server_test_failed">در دسترس نیست</string>
 </resources>

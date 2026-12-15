@@ -624,4 +624,5 @@
     <string name="title_filter_protocol">协议</string>
     <string name="cloud_sync_7">云端 7 同步</string>
     <string name="title_test_latency">测试延迟</string>
+    <string name="server_test_failed">不可用</string>
 </resources>

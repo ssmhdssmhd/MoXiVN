@@ -626,4 +626,5 @@
     <string name="title_filter_protocol">প্রোটোকল</string>
     <string name="cloud_sync_7">Cloud 7 Sync</string>
     <string name="title_test_latency">লেটেন্সি পরীক্ষা</string>
+    <string name="server_test_failed">অনুপলব্ধ</string>
 </resources>

@@ -625,4 +625,5 @@
     <string name="title_filter_protocol">Protocolo</string>
     <string name="cloud_sync_7">Cloud 7 Sync</string>
     <string name="title_test_latency">Testar latência</string>
+    <string name="server_test_failed">Indisponível</string>
 </resources>

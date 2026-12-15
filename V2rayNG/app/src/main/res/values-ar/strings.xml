@@ -634,4 +634,5 @@
     <string name="title_filter_protocol">البروتوكول</string>
     <string name="cloud_sync_7">Cloud 7 Sync</string>
     <string name="title_test_latency">اختبار زمن الاستجابة</string>
+    <string name="server_test_failed">غير متاح</string>
 </resources>

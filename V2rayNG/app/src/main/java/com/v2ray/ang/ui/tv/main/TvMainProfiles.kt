@@ -264,8 +264,11 @@ private fun SubscriptionBadge(text: String) {
 
 @Composable
 internal fun TvProfileTestResult(delayMillis: Long, speedBytesPerSecond: Long = 0L) {
-    val delayText =
-        if (delayMillis == 0L) "" else stringResource(R.string.server_test_delay_value, delayMillis)
+    val delayText = when {
+        delayMillis == 0L -> ""
+        delayMillis < 0L -> stringResource(R.string.server_test_failed)
+        else -> stringResource(R.string.server_test_delay_value, delayMillis)
+    }
     val speedText = if (speedBytesPerSecond <= 0L) {
         ""
     } else {
