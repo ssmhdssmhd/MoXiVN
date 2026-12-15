@@ -339,6 +339,9 @@ fun MainScreen(
                                     HomePage(
                                         statusText = displayText,
                                         isRunning = isRunning,
+                                        groups = groups.filter { it.id != AppConfig.HOME_GROUP_ID },
+                                        targetGroupId = uiState.homeTargetGroupId,
+                                        onSelectTarget = { mainViewModel.selectHomeTargetGroup(it) },
                                         onAction = onAction,
                                         onBrowseNodes = {
                                             groups.firstOrNull { it.id != AppConfig.HOME_GROUP_ID }

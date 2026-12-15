@@ -12,11 +12,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -24,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
+import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.ui.mobile.main.MainAction
 
 /**
@@ -33,6 +40,9 @@ import com.v2ray.ang.ui.mobile.main.MainAction
 fun HomePage(
     statusText: String,
     isRunning: Boolean,
+    groups: List<GroupMapItem>,
+    targetGroupId: String,
+    onSelectTarget: (String) -> Unit,
     onAction: (MainAction) -> Unit,
     onBrowseNodes: () -> Unit,
     contentPadding: PaddingValues,
@@ -45,6 +55,44 @@ fun HomePage(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
+        var showCloudMenu by remember { mutableStateOf(false) }
+        val targetName = groups.firstOrNull { it.id == targetGroupId }?.remarks
+            ?: stringResource(R.string.home_cloud_not_selected)
+        Box {
+            Surface(
+                onClick = { showCloudMenu = true },
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 18.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "${stringResource(R.string.home_cloud_label)}: $targetName",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = "▾", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            DropdownMenu(
+                expanded = showCloudMenu,
+                onDismissRequest = { showCloudMenu = false },
+            ) {
+                groups.forEach { group ->
+                    DropdownMenuItem(
+                        text = { Text(group.remarks) },
+                        onClick = {
+                            showCloudMenu = false
+                            onSelectTarget(group.id)
+                        },
+                    )
+                }
+            }
+        }
         Text(
             text = stringResource(R.string.title_home),
             style = MaterialTheme.typography.headlineSmall,

@@ -639,4 +639,6 @@
     <string name="home_browse_nodes">选择节点</string>
     <string name="title_pref_home_page">首页</string>
     <string name="summary_pref_home_page">在节点列表之前显示一键启用首页，并作为默认打开的页面。默认开启。</string>
+    <string name="home_cloud_label">云端</string>
+    <string name="home_cloud_not_selected">未选择云端</string>
 </resources>

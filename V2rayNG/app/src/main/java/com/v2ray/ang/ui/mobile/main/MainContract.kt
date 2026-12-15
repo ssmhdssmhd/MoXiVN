@@ -28,6 +28,7 @@ data class MainUiState(
     val selectedCloudCountryCode: String = "",
     val selectedProtocolFilter: String = "",
     val selectedGroupId: String = "",
+    val homeTargetGroupId: String = "",
     val selectedGuid: String? = null,
     val isRunning: Boolean = false,
     val isTesting: Boolean = false,

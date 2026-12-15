@@ -639,4 +639,6 @@
     <string name="home_browse_nodes">選擇節點</string>
     <string name="title_pref_home_page">首頁</string>
     <string name="summary_pref_home_page">在節點清單之前顯示一鍵啟用首頁，並作為預設開啟的頁面。預設開啟。</string>
+    <string name="home_cloud_label">雲端</string>
+    <string name="home_cloud_not_selected">未選擇雲端</string>
 </resources>

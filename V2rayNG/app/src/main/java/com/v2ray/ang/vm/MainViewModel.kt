@@ -192,6 +192,7 @@ class MainViewModel(
             selectedGuid = getSelectServer(),
             selectedCloudCountryCode = MmkvManager.decodeSettingsString(AppConfig.PREF_CLOUD_COUNTRY).orEmpty(),
             selectedProtocolFilter = MmkvManager.decodeSettingsString(AppConfig.PREF_PROTOCOL_FILTER).orEmpty(),
+            homeTargetGroupId = MmkvManager.decodeSettingsString(AppConfig.PREF_HOME_TARGET_GROUP).orEmpty(),
             confirmRemove = getConfirmRemove(),
             doubleColumnDisplay = getDoubleColumnDisplay(),
             searchQuery = savedStateHandle[SEARCH_QUERY_KEY] ?: ""
@@ -772,6 +773,16 @@ class MainViewModel(
                         cloudCountries = cloudCountries,
                         selectedCloudCountryCode = selectedCountry,
                         selectedGroupId = landingGroup,
+                        // Fall back to the cloud that owns the current node so the home page and
+                        // the connect button always describe the same group.
+                        homeTargetGroupId = it.homeTargetGroupId
+                            .takeIf { id -> groups.any { group -> group.id == id } }
+                            ?: getSelectServer()
+                                ?.let(MmkvManager::decodeServerConfig)
+                                ?.subscriptionId
+                                ?.ifEmpty { AppConfig.DEFAULT_SUBSCRIPTION_ID }
+                                ?.takeIf { id -> groups.any { group -> group.id == id } }
+                            ?: "",
                         selectedGuid = getSelectServer(),
                     )
                 }
@@ -1395,6 +1406,31 @@ class MainViewModel(
             MessageHelper.sendMsg2Service(app, AppConfig.MSG_STATE_RESTART, "")
         }
         LogUtil.i(AppConfig.TAG, "Auto switched to fastest server in group $groupId")
+    }
+
+    /**
+     * Picks the cloud/subscription the home page connects to, then pre-selects that group's fastest
+     * measured server so the single connect button is enough.
+     */
+    fun selectHomeTargetGroup(groupId: String) {
+        if (uiState.value.groups.none { it.id == groupId }) return
+        MmkvManager.encodeSettings(AppConfig.PREF_HOME_TARGET_GROUP, groupId)
+        _uiState.update { it.copy(homeTargetGroupId = groupId) }
+        viewModelScope.launch(ioDispatcher) {
+            val servers = loadGroup(groupId)
+                .filterNot { CoreSecurityPolicy.isRejectedByCore(it.profile) }
+            // Prefer the fastest measured node; an untested group still needs a usable target.
+            val best = servers
+                .filter { it.testDelayMillis > 0L }
+                .minByOrNull { it.testDelayMillis }
+                ?: servers.firstOrNull() ?: return@launch
+            if (getSelectServer() == best.guid) return@launch
+            setSelectServer(best.guid)
+            _uiState.update { it.copy(selectedGuid = best.guid) }
+            if (CoreServiceManager.isRunning()) {
+                MessageHelper.sendMsg2Service(app, AppConfig.MSG_STATE_RESTART, "")
+            }
+        }
     }
 
     fun triggerLocateSelectedServer() {

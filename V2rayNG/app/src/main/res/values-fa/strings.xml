@@ -641,4 +641,6 @@
     <string name="home_browse_nodes">Browse servers</string>
     <string name="title_pref_home_page">Home page</string>
     <string name="summary_pref_home_page">Show a one-tap connect page in front of the server lists and open it first. On by default.</string>
+    <string name="home_cloud_label">Cloud</string>
+    <string name="home_cloud_not_selected">No cloud selected</string>
 </resources>
