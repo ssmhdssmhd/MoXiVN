@@ -627,4 +627,6 @@
     <string name="cloud_sync_7">Cloud 7 Sync</string>
     <string name="title_test_latency">লেটেন্সি পরীক্ষা</string>
     <string name="server_test_failed">অনুপলব্ধ</string>
+    <string name="cloud_sync_8">Cloud 8 Sync</string>
+    <string name="cloud_sync_9">Cloud 9 Sync</string>
 </resources>

@@ -184,6 +184,14 @@ object AppConfig {
      */
     const val CLOUD_SUB_URL_7 = "https://shadows-back.pages.dev/all"
     const val CLOUD_SUB_REMARKS_7 = "云端 7"
+
+    /** GitHub free-node lists refreshed daily; mirrors cover blocked raw downloads. */
+    const val CLOUD_SUB_URL_8 =
+        "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt"
+    const val CLOUD_SUB_REMARKS_8 = "云端 8"
+    const val CLOUD_SUB_URL_9 =
+        "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/normal/patterniha-Free-Configs.txt"
+    const val CLOUD_SUB_REMARKS_9 = "云端 9"
     val BUILTIN_CLOUD_SUBSCRIPTION_URLS = setOf(
         CLOUD_SUB_URL,
         CLOUD_SUB_URL_2,
@@ -192,6 +200,8 @@ object AppConfig {
         CLOUD_SUB_URL_5,
         CLOUD_SUB_URL_6,
         CLOUD_SUB_URL_7,
+        CLOUD_SUB_URL_8,
+        CLOUD_SUB_URL_9,
     )
 
     fun isBuiltinCloudSubscriptionUrl(url: String): Boolean =

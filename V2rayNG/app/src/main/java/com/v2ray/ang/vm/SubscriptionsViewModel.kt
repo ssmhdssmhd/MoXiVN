@@ -191,6 +191,16 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
         syncCloudSubscription(AppConfig.CLOUD_SUB_URL_7, AppConfig.CLOUD_SUB_REMARKS_7)
     }
 
+    /** Creates and syncs "云端 8", the verified GitHub free-node list. */
+    fun syncCloudSubscription8() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL_8, AppConfig.CLOUD_SUB_REMARKS_8)
+    }
+
+    /** Creates and syncs "云端 9", the aggregated GitHub free-node list. */
+    fun syncCloudSubscription9() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL_9, AppConfig.CLOUD_SUB_REMARKS_9)
+    }
+
     private fun syncCloudSubscription(url: String, remarks: String) {
         if (!AppConfig.shouldShowCloudSubscription(
                 url,
