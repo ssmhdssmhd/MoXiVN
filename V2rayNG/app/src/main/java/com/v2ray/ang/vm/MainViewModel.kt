@@ -625,10 +625,15 @@ class MainViewModel(
         } else {
             protocolFilteredServers
         }
+        // Failed probes (delay -1) are hidden from the list so sorting only reorders usable servers.
+        // They stay in storage, keep being retested, and reappear once a probe succeeds.
+        val visibleServers = countryFilteredServers.filter { it.testDelayMillis >= 0L }
+        val hidUnavailable = visibleServers.size != countryFilteredServers.size
         mutableServerGroupState(groupId).value = ServerGroupUiState(
             servers = filteredServers,
-            rows = buildServerRows(groupId, countryFilteredServers),
-            isFiltered = keyword.isNotEmpty() ||
+            rows = buildServerRows(groupId, visibleServers),
+            isFiltered = hidUnavailable ||
+                keyword.isNotEmpty() ||
                 state.selectedProtocolFilter.isNotEmpty() ||
                 (groupId in state.cloudGroupIds && state.selectedCloudCountryCode.isNotEmpty())
         )
