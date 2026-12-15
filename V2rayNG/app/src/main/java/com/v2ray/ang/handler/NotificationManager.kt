@@ -231,7 +231,7 @@ object NotificationManager {
      */
     private fun buildStatsText(up: Double, down: Double): String {
         val service = getService() ?: return ""
-        val delayMillis = currentConfig?.guid
+        val delayMillis = MmkvManager.getSelectServer()
             ?.let { MmkvManager.decodeServerAffiliationInfo(it)?.testDelayMillis } ?: 0L
         val delayText = if (delayMillis > 0L) "$delayMillis ms" else "—"
         return if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) == false) {
