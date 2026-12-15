@@ -623,4 +623,5 @@
     <string name="sub_health_failed">更新失敗</string>
     <string name="title_filter_protocol">協定</string>
     <string name="cloud_sync_7">雲端 7 同步</string>
+    <string name="title_test_latency">測試延遲</string>
 </resources>

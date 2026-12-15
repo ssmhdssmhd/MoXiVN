@@ -627,4 +627,5 @@
     <string name="sub_health_failed">Yeniləmə uğursuz oldu</string>
     <string name="title_filter_protocol">Protokol</string>
     <string name="cloud_sync_7">Cloud 7 Sync</string>
+    <string name="title_test_latency">Gecikməni yoxla</string>
 </resources>

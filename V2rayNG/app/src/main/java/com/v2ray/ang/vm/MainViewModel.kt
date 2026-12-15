@@ -456,13 +456,10 @@ class MainViewModel(
         when (action) {
             MainAction.Initialize -> initialize()
             MainAction.RefreshGroups -> setupGroupTab(forceRefresh = true)
-            MainAction.TestAllServers -> testAllRealPing(true)
             MainAction.TestRealAllServers -> testAllRealPing()
             MainAction.RemoveAllServers -> removeAllServerAsync()
             MainAction.RemoveDuplicateServers -> removeDuplicateServerAsync()
             MainAction.RemoveInvalidServers -> removeInvalidServerAsync()
-            MainAction.SortByTestResults -> sortByTestResultsAsync()
-            MainAction.SortBySpeed -> sortBySpeedAsync()
             MainAction.TestSpeed -> testCurrentSpeed()
             is MainAction.SelectProtocol -> selectProtocolFilter(action.protocol)
             MainAction.UpdateSubscriptions -> updateSubscriptionsOnly(uiState.value.selectedGroupId.ifEmpty { null })
@@ -947,61 +944,6 @@ class MainViewModel(
         }
     }
 
-    private fun sortByTestResultsAsync() {
-        launchLoading {
-            withContext(ioDispatcher) {
-                try {
-                    sortByTestResultsInternal()
-                    cacheMutex.withLock { groupDataCache.clear() }
-                    setupGroupTab(forceRefresh = true).join()
-                    val selectedGroup = uiState.value.selectedGroupId
-                    val firstServer = loadGroup(selectedGroup).firstOrNull()?.guid
-                    if (firstServer != null) {
-                        val target = LocateTarget(selectedGroup, firstServer)
-                        _uiState.update { it.copy(locateTarget = target) }
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "Sort by test results failed", e)
-                    toastError(R.string.toast_failure)
-                }
-            }
-        }
-    }
-
-    private fun sortByTestResultsInternal() {
-        val subs = if (uiState.value.selectedGroupId.isEmpty()) {
-            getSubsList()
-        } else {
-            listOf(uiState.value.selectedGroupId)
-        }
-        subs.forEach { sortByTestResultsForSub(it) }
-    }
-
-    private fun sortBySpeedAsync() {
-        launchLoading {
-            withContext(ioDispatcher) {
-                try {
-                    sortBySpeedInternal()
-                    cacheMutex.withLock { groupDataCache.clear() }
-                    setupGroupTab(forceRefresh = true).join()
-                    val selectedGroup = uiState.value.selectedGroupId
-                    val firstServer = loadGroup(selectedGroup).firstOrNull()?.guid
-                    if (firstServer != null) {
-                        val target = LocateTarget(selectedGroup, firstServer)
-                        _uiState.update { it.copy(locateTarget = target) }
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "Sort by download speed failed", e)
-                    toastError(R.string.toast_failure)
-                }
-            }
-        }
-    }
-
     private fun sortBySpeedInternal() {
         val subs = if (uiState.value.selectedGroupId.isEmpty()) {
             getSubsList()
@@ -1034,6 +976,8 @@ class MainViewModel(
                 }
                 withContext(ioDispatcher) {
                     MmkvManager.encodeServerTestSpeedBytesPerSecond(guid, bytesPerSecond)
+                    // Sorting by speed here keeps the manual action to a single tap.
+                    sortBySpeedInternal()
                     cacheMutex.withLock { groupDataCache.clear() }
                 }
                 setupGroupTab(forceRefresh = true).join()
@@ -1369,7 +1313,8 @@ class MainViewModel(
         val isStartupGroup = autoTestGroupIds.remove(request.groupId)
         withContext(ioDispatcher) {
             cacheMutex.withLock { groupDataCache.remove(request.groupId) }
-            if (isStartupGroup) sortByTestResultsForSub(request.groupId)
+            // Manual and startup tests both sort, so the fastest server always ends up on top.
+            sortByTestResultsForSub(request.groupId)
             updateGroupUi(request.groupId, loadGroup(request.groupId, forceRefresh = true))
         }
         if (isStartupGroup) {
