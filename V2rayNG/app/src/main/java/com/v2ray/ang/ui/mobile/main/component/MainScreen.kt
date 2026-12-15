@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.ui.mobile.compose.GlassBackground
@@ -333,6 +334,20 @@ fun MainScreen(
                                 key = { page -> groups.getOrNull(page)?.id ?: "group-page-$page" }
                             ) { page ->
                                 val group = groups.getOrNull(page) ?: return@HorizontalPager
+
+                                if (group.id == AppConfig.HOME_GROUP_ID) {
+                                    HomePage(
+                                        statusText = displayText,
+                                        isRunning = isRunning,
+                                        onAction = onAction,
+                                        onBrowseNodes = {
+                                            groups.firstOrNull { it.id != AppConfig.HOME_GROUP_ID }
+                                                ?.let { onAction(MainAction.SelectGroup(it.id)) }
+                                        },
+                                        contentPadding = PaddingValues(bottom = bottomBarHeight + 8.dp)
+                                    )
+                                    return@HorizontalPager
+                                }
 
                                 GroupPagerPage(
                                     groupId = group.id,

@@ -633,4 +633,10 @@
     <string name="summary_pref_auto_switch_node">延遲測試後，若目前節點無法使用則自動切換到可用的最快節點。預設關閉。</string>
     <string name="title_pref_background_sub_update">背景自動更新訂閱</string>
     <string name="summary_pref_background_sub_update">應用程式關閉後仍定時更新訂閱，會喚醒裝置耗電，預設關閉。</string>
+    <string name="title_home">首頁</string>
+    <string name="home_connect">啟用</string>
+    <string name="home_stop">停止</string>
+    <string name="home_browse_nodes">選擇節點</string>
+    <string name="title_pref_home_page">首頁</string>
+    <string name="summary_pref_home_page">在節點清單之前顯示一鍵啟用首頁，並作為預設開啟的頁面。預設開啟。</string>
 </resources>

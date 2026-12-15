@@ -635,4 +635,10 @@
     <string name="summary_pref_auto_switch_node">After a latency test, switch to the fastest reachable server when the selected one is unusable. Off by default.</string>
     <string name="title_pref_background_sub_update">Background subscription updates</string>
     <string name="summary_pref_background_sub_update">Refresh subscriptions on a timer while the app is closed. Wakes the device, so it is off by default.</string>
+    <string name="title_home">Home</string>
+    <string name="home_connect">Connect</string>
+    <string name="home_stop">Stop</string>
+    <string name="home_browse_nodes">Browse servers</string>
+    <string name="title_pref_home_page">Home page</string>
+    <string name="summary_pref_home_page">Show a one-tap connect page in front of the server lists and open it first. On by default.</string>
 </resources>

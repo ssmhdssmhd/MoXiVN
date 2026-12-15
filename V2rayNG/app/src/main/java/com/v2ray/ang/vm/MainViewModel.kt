@@ -593,6 +593,7 @@ class MainViewModel(
         groupId: String,
         forceRefresh: Boolean = false
     ): List<ServersCache> {
+        if (groupId == AppConfig.HOME_GROUP_ID) return emptyList()
         val loadMutex = groupLoadMutexes.computeIfAbsent(groupId) { Mutex() }
         return loadMutex.withLock {
             if (!forceRefresh) {
@@ -622,6 +623,7 @@ class MainViewModel(
     }
 
     private fun updateGroupUi(groupId: String, servers: List<ServersCache>) {
+        if (groupId == AppConfig.HOME_GROUP_ID) return
         val keyword = uiState.value.searchQuery.trim()
         val state = uiState.value
         val filteredServers = applyKeywordFilter(servers, keyword)
@@ -733,11 +735,19 @@ class MainViewModel(
                         LogUtil.e(AppConfig.TAG, "Failed to clear unavailable cloud country selection")
                     }
                 }
-                val groups = subscriptions.map {
-                    GroupMapItem(
-                        id = it.guid,
-                        remarks = it.subscription.remarks,
-                    )
+                val groups = buildList {
+                    // The home page sits in front of every subscription as its own pager tab.
+                    if (MmkvManager.decodeSettingsBool(AppConfig.PREF_HOME_PAGE, true)) {
+                        add(GroupMapItem(AppConfig.HOME_GROUP_ID, getString(R.string.title_home)))
+                    }
+                    subscriptions.forEach {
+                        add(
+                            GroupMapItem(
+                                id = it.guid,
+                                remarks = it.subscription.remarks,
+                            )
+                        )
+                    }
                 }
                 val selectedGroup = resolveSelectedGroup(groups)
                 val validIds = groups.mapTo(HashSet()) { it.id }
@@ -745,13 +755,23 @@ class MainViewModel(
                 groupServerFlows.keys.removeAll { it !in validIds }
                 groupLoadMutexes.keys.removeAll { it !in validIds }
 
+                // Land on the home page the first time the app opens; later refreshes keep the tab
+                // the user is currently on.
+                val landingGroup = if (!initialPageReady.isCompleted &&
+                    groups.any { it.id == AppConfig.HOME_GROUP_ID }
+                ) {
+                    AppConfig.HOME_GROUP_ID
+                } else {
+                    selectedGroup
+                }
+
                 _uiState.update {
                     it.copy(
                         groups = groups,
                         cloudGroupIds = cloudGroupIds,
                         cloudCountries = cloudCountries,
                         selectedCloudCountryCode = selectedCountry,
-                        selectedGroupId = selectedGroup,
+                        selectedGroupId = landingGroup,
                         selectedGuid = getSelectServer(),
                     )
                 }
@@ -1019,6 +1039,11 @@ class MainViewModel(
 
     fun subscriptionIdChanged(id: String) {
         if (_uiState.value.groups.none { it.id == id }) return
+        if (id == AppConfig.HOME_GROUP_ID) {
+            // Home is a virtual tab: show it without touching persisted selection or group caches.
+            _uiState.update { it.copy(selectedGroupId = id) }
+            return
+        }
         mutableServerGroupState(id)
         if (uiState.value.selectedGroupId != id) {
             setSelectedSubscriptionId(id)
@@ -1277,7 +1302,10 @@ class MainViewModel(
             delay(STARTUP_LATENCY_TEST_DELAY_MS)
             if (uiState.value.isTesting) return@launch
             startupTestQueue.clear()
-            startupTestQueue.addAll(uiState.value.groups.map { it.id }.filter { it.isNotEmpty() })
+            startupTestQueue.addAll(
+                uiState.value.groups.map { it.id }
+                    .filter { it.isNotEmpty() && it != AppConfig.HOME_GROUP_ID }
+            )
             startNextStartupLatencyTest()
         }
     }

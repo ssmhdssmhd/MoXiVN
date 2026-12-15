@@ -171,6 +171,7 @@ fun SettingsScreen(
     var startupAutoTest by rememberMmkvBool(AppConfig.PREF_STARTUP_AUTO_TEST, true)
     var autoSwitchNode by rememberMmkvBool(AppConfig.PREF_AUTO_SWITCH_NODE, false)
     var backgroundSubUpdate by rememberMmkvBool(AppConfig.PREF_BACKGROUND_SUB_UPDATE, false)
+    var homePage by rememberMmkvBool(AppConfig.PREF_HOME_PAGE, true)
 
     val isVpn = mode == VPN
     val hevTunEnabled = isVpn && useHevTun
@@ -718,6 +719,12 @@ fun SettingsScreen(
                     summary = stringResource(R.string.summary_pref_auto_switch_node),
                     checked = autoSwitchNode,
                     onCheckedChange = { autoSwitchNode = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_home_page),
+                    summary = stringResource(R.string.summary_pref_home_page),
+                    checked = homePage,
+                    onCheckedChange = { homePage = it }
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_background_sub_update),
