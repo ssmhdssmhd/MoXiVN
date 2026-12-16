@@ -641,4 +641,6 @@
     <string name="summary_pref_home_page">在节点列表之前显示一键启用首页，并作为默认打开的页面。默认开启。</string>
     <string name="home_cloud_label">云端</string>
     <string name="home_cloud_not_selected">未选择云端</string>
+    <string name="title_pref_pause_on_connect">启用时暂停后台测速与更新</string>
+    <string name="summary_pref_pause_on_connect">已连接节点时不再自动测速、自动拉取订阅，减少后台耗电；手动测试与手动更新订阅仍可使用。默认开启。</string>
 </resources>

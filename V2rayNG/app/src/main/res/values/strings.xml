@@ -644,4 +644,6 @@
     <string name="summary_pref_home_page">Show a one-tap connect page in front of the server lists and open it first. On by default.</string>
     <string name="home_cloud_label">Cloud</string>
     <string name="home_cloud_not_selected">No cloud selected</string>
+    <string name="title_pref_pause_on_connect">Pause background work while connected</string>
+    <string name="summary_pref_pause_on_connect">While a node is enabled, automatic latency tests and subscription refresh stop to save battery. Manual tests and updates still work. On by default.</string>
 </resources>

@@ -524,7 +524,11 @@ class MainViewModel(
                 initialPageReady.await()
                 delay(32)
                 initAssets()
-                refreshSubscriptionsAtStartup()
+                if (isBackgroundWorkPaused()) {
+                    LogUtil.i(AppConfig.TAG, "Startup subscription refresh skipped: battery saver")
+                } else {
+                    refreshSubscriptionsAtStartup()
+                }
                 withContext(ioDispatcher) { SubscriptionUpdater.cancelAll(app) }
                 setupGroupTab(forceRefresh = true).join()
                 scheduleStartupLatencyTest()
@@ -541,6 +545,7 @@ class MainViewModel(
      * built-in sources are skipped, so shell mode starts without any network request.
      */
     private suspend fun refreshSubscriptionsAtStartup() {
+        if (isBackgroundWorkPaused()) return
         val cloudEnabled =
             MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
         val subscriptions = MmkvManager.decodeSubscriptions().filter { cache ->
@@ -552,6 +557,8 @@ class MainViewModel(
 
         withContext(ioDispatcher) {
             subscriptions.forEach { cache ->
+                // Stop mid-way if the node gets enabled while the loop is running.
+                if (isBackgroundWorkPaused()) return@withContext
                 try {
                     AngConfigManager.updateConfigViaSub(cache)
                 } catch (cancelled: CancellationException) {
@@ -1323,6 +1330,7 @@ class MainViewModel(
         viewModelScope.launch {
             delay(STARTUP_LATENCY_TEST_DELAY_MS)
             if (uiState.value.isTesting) return@launch
+            if (isBackgroundWorkPaused()) return@launch
             startupTestQueue.clear()
             startupTestQueue.addAll(
                 uiState.value.groups.map { it.id }
@@ -1334,6 +1342,7 @@ class MainViewModel(
 
     private fun startNextStartupLatencyTest() {
         while (startupGroupsInFlight.size < STARTUP_TEST_PARALLEL_GROUPS) {
+            if (isBackgroundWorkPaused()) return
             val groupId = startupTestQueue.removeFirstOrNull() ?: return
             if (groupId in startupGroupsInFlight) continue
             startupGroupsInFlight += groupId
@@ -1467,6 +1476,25 @@ class MainViewModel(
     }
 
     // ---------- Running state ----------
+    /**
+     * Battery saver: a connected node must not keep pulling subscriptions or measuring latency in
+     * the background. Manual test/update actions stay available.
+     */
+    private fun isBackgroundWorkPaused(): Boolean =
+        (uiState.value.isRunning || CoreServiceManager.isRunning()) &&
+            MmkvManager.decodeSettingsBool(AppConfig.PREF_PAUSE_ON_CONNECT, true)
+
+    /** Stops an automatic latency pass that is already queued or in flight after a connect. */
+    private fun pauseBackgroundWorkWhileConnected() {
+        if (!isBackgroundWorkPaused()) return
+        val startupTestActive = startupTestQueue.isNotEmpty() ||
+            startupGroupsInFlight.isNotEmpty() ||
+            autoTestGroupIds.isNotEmpty()
+        if (!startupTestActive) return
+        cancelAllPing()
+        LogUtil.i(AppConfig.TAG, "Background latency testing stopped: node enabled")
+    }
+
     private fun updateRunningState(running: Boolean, clearTestingText: Boolean = true) {
         if (!running || clearTestingText) testRequests.invalidateCurrent()
         _uiState.update { state ->
@@ -1477,6 +1505,7 @@ class MainViewModel(
                 else if (running) MainStatus.Connected else MainStatus.Disconnected
             )
         }
+        if (running) pauseBackgroundWorkWhileConnected()
     }
 
     override fun onCleared() {

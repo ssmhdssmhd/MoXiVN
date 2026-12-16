@@ -641,4 +641,6 @@
     <string name="summary_pref_home_page">在節點清單之前顯示一鍵啟用首頁，並作為預設開啟的頁面。預設開啟。</string>
     <string name="home_cloud_label">雲端</string>
     <string name="home_cloud_not_selected">未選擇雲端</string>
+    <string name="title_pref_pause_on_connect">啟用時暫停後台測速與更新</string>
+    <string name="summary_pref_pause_on_connect">已連線節點時不再自動測速、自動拉取訂閱，減少後台耗電；手動測試與手動更新訂閱仍可使用。預設開啟。</string>
 </resources>

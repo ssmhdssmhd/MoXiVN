@@ -96,6 +96,7 @@ object AppConfig {
     const val PREF_STARTUP_AUTO_TEST = "pref_startup_auto_test"
     const val PREF_AUTO_SWITCH_NODE = "pref_auto_switch_node"
     const val PREF_BACKGROUND_SUB_UPDATE = "pref_background_sub_update"
+    const val PREF_PAUSE_ON_CONNECT = "pref_pause_on_connect"
     const val PREF_HOME_PAGE = "pref_home_page"
     const val PREF_HOME_TARGET_GROUP = "pref_home_target_group"
 

@@ -171,6 +171,7 @@ fun SettingsScreen(
     var startupAutoTest by rememberMmkvBool(AppConfig.PREF_STARTUP_AUTO_TEST, true)
     var autoSwitchNode by rememberMmkvBool(AppConfig.PREF_AUTO_SWITCH_NODE, false)
     var backgroundSubUpdate by rememberMmkvBool(AppConfig.PREF_BACKGROUND_SUB_UPDATE, false)
+    var pauseOnConnect by rememberMmkvBool(AppConfig.PREF_PAUSE_ON_CONNECT, true)
     var homePage by rememberMmkvBool(AppConfig.PREF_HOME_PAGE, true)
 
     val isVpn = mode == VPN
@@ -731,6 +732,12 @@ fun SettingsScreen(
                     summary = stringResource(R.string.summary_pref_background_sub_update),
                     checked = backgroundSubUpdate,
                     onCheckedChange = { backgroundSubUpdate = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_pause_on_connect),
+                    summary = stringResource(R.string.summary_pref_pause_on_connect),
+                    checked = pauseOnConnect,
+                    onCheckedChange = { pauseOnConnect = it }
                 )
             }
 
