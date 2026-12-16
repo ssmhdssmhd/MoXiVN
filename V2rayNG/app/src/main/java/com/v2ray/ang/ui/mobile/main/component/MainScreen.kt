@@ -344,8 +344,12 @@ fun MainScreen(
                                         onSelectTarget = { mainViewModel.selectHomeTargetGroup(it) },
                                         onAction = onAction,
                                         onBrowseNodes = {
-                                            groups.firstOrNull { it.id != AppConfig.HOME_GROUP_ID }
-                                                ?.let { onAction(MainAction.SelectGroup(it.id)) }
+                                            // Open the cloud picked on the home page so its node
+                                            // list is ready for a manual choice.
+                                            val targetId = uiState.homeTargetGroupId
+                                                .takeIf { id -> groups.any { it.id == id } }
+                                                ?: groups.firstOrNull { it.id != AppConfig.HOME_GROUP_ID }?.id
+                                            targetId?.let { onAction(MainAction.SelectGroup(it)) }
                                         },
                                         contentPadding = PaddingValues(bottom = bottomBarHeight + 8.dp)
                                     )

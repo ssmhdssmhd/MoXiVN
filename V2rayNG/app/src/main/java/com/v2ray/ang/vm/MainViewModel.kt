@@ -1159,7 +1159,18 @@ class MainViewModel(
 
     fun updateSelectedGuid(guid: String) {
         setSelectServer(guid)
-        _uiState.update { it.copy(selectedGuid = guid) }
+        // A manual pick also moves the home page's cloud to the owning group; the node itself is
+        // never replaced here, so the user's choice stands.
+        val groupId = MmkvManager.decodeServerConfig(guid)
+            ?.subscriptionId
+            ?.ifEmpty { AppConfig.DEFAULT_SUBSCRIPTION_ID }
+            ?.takeIf { id -> id != AppConfig.HOME_GROUP_ID && uiState.value.groups.any { it.id == id } }
+        if (groupId != null && groupId != uiState.value.homeTargetGroupId) {
+            MmkvManager.encodeSettings(AppConfig.PREF_HOME_TARGET_GROUP, groupId)
+            _uiState.update { it.copy(selectedGuid = guid, homeTargetGroupId = groupId) }
+        } else {
+            _uiState.update { it.copy(selectedGuid = guid) }
+        }
     }
 
     fun refreshSelectedGuid() {
