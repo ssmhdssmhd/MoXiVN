@@ -501,6 +501,21 @@ object MmkvManager {
     }
 
     /**
+     * Encodes the measured download speed in bytes per second.
+     *
+     * @param guid The server GUID.
+     * @param bytesPerSecond The measured download speed, or 0 to clear it.
+     */
+    fun encodeServerTestSpeedBytesPerSecond(guid: String, bytesPerSecond: Long) {
+        if (guid.isBlank()) {
+            return
+        }
+        val aff = decodeServerAffiliationInfo(guid) ?: ServerAffiliationInfo()
+        aff.testSpeedBytesPerSecond = bytesPerSecond.coerceAtLeast(0L)
+        serverAffStorage.encode(guid, JsonUtil.toJson(aff))
+    }
+
+    /**
      * Clears all test delay results.
      *
      * @param keys The list of server GUIDs.

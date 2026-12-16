@@ -26,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,7 +86,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
     ModalDrawerSheet(
         drawerState = drawerState,
         modifier = Modifier
-            .fillMaxWidth(0.75f)
+            .fillMaxWidth(0.68f)
             .liquidGlass(
                 shape = drawerShape,
                 tintAlpha = 0.80f,
@@ -105,7 +104,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(124.dp),
+                    .height(88.dp),
                 color = Color.Transparent
             ) {
                 Row(
@@ -117,7 +116,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                     val isDarkTheme = LocalDarkTheme.current
                     Box(
                         modifier = Modifier
-                            .size(92.dp)
+                            .size(62.dp)
                             .clip(CircleShape)
                             .background(
                                 Brush.radialGradient(
@@ -133,7 +132,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                         Image(
                             painter = painterResource(R.mipmap.ic_launcher_foreground),
                             contentDescription = null,
-                            modifier = Modifier.size(68.dp),
+                            modifier = Modifier.size(44.dp),
                             colorFilter = if (isDarkTheme) {
                                 ColorFilter.tint(LuxeTokens.champagne, BlendMode.SrcIn)
                             } else {
@@ -176,7 +175,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                             }
                         )
                     },
-                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 0.dp)
                 )
             }
         }

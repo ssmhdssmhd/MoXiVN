@@ -6,6 +6,7 @@ import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.LocateTarget
 import com.v2ray.ang.dto.RealPingResult
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.handler.CloudCountry
 import java.util.UUID
 
 /** Locale-neutral state formatted only when it reaches the main UI. */
@@ -22,7 +23,12 @@ sealed interface MainStatus {
  */
 data class MainUiState(
     val groups: List<GroupMapItem> = emptyList(),
+    val cloudGroupIds: Set<String> = emptySet(),
+    val cloudCountries: List<CloudCountry> = emptyList(),
+    val selectedCloudCountryCode: String = "",
+    val selectedProtocolFilter: String = "",
     val selectedGroupId: String = "",
+    val homeTargetGroupId: String = "",
     val selectedGuid: String? = null,
     val isRunning: Boolean = false,
     val isTesting: Boolean = false,
@@ -42,12 +48,12 @@ sealed interface MainAction {
     data object RefreshGroups : MainAction
     data object ToggleService : MainAction
     data object TestCurrentServer : MainAction
-    data object TestAllServers : MainAction
     data object TestRealAllServers : MainAction
     data object RemoveAllServers : MainAction
     data object RemoveDuplicateServers : MainAction
     data object RemoveInvalidServers : MainAction
-    data object SortByTestResults : MainAction
+    data object TestSpeed : MainAction
+    data class SelectProtocol(val protocol: String) : MainAction
     data object UpdateSubscriptions : MainAction
     data object ExportAll : MainAction
 
@@ -98,9 +104,8 @@ internal class MainTestRequests {
     data class Bulk(val id: String, val groupId: String)
 
     private var current: String? = null
-    var bulk: Bulk? = null
-        private set
-    val isTesting: Boolean get() = current != null || bulk != null
+    private val bulks = LinkedHashMap<String, String>()
+    val isTesting: Boolean get() = current != null || bulks.isNotEmpty()
 
     fun beginCurrent(): String = UUID.randomUUID().toString().also { current = it }
 
@@ -114,15 +119,17 @@ internal class MainTestRequests {
         current = null
     }
 
-    fun beginBulk(groupId: String): Bulk = Bulk(UUID.randomUUID().toString(), groupId).also { bulk = it }
-
-    fun completeBulk(id: String): Bulk? {
-        val request = bulk?.takeIf { it.id == id } ?: return null
-        bulk = null
-        return request
+    fun beginBulk(groupId: String): Bulk {
+        val id = UUID.randomUUID().toString()
+        bulks[id] = groupId
+        return Bulk(id, groupId)
     }
 
-    fun cancelBulk() {
-        bulk = null
+    fun activeBulk(id: String): Bulk? = bulks[id]?.let { Bulk(id, it) }
+
+    fun completeBulk(id: String): Bulk? = bulks.remove(id)?.let { Bulk(id, it) }
+
+    fun cancelBulks() {
+        bulks.clear()
     }
 }

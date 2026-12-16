@@ -44,6 +44,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toTrafficString
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.MmkvManager.rememberMmkvBool
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
@@ -85,6 +86,11 @@ class SubSettingActivity : BaseComponentActivity() {
             onCloudSync2 = { viewModel.syncCloudSubscription2() },
             onCloudSync3 = { viewModel.syncCloudSubscription3() },
             onCloudSync4 = { viewModel.syncCloudSubscription4() },
+            onCloudSync5 = { viewModel.syncCloudSubscription5() },
+            onCloudSync6 = { viewModel.syncCloudSubscription6() },
+            onCloudSync7 = { viewModel.syncCloudSubscription7() },
+            onCloudSync8 = { viewModel.syncCloudSubscription8() },
+            onCloudSync9 = { viewModel.syncCloudSubscription9() },
             onSubUpdate = { subId -> viewModel.updateSubscriptionsOnly(subId) },
             onEditSub = { subId ->
                 startActivity(Intent(this, SubEditActivity::class.java).putExtra("subId", subId))
@@ -115,6 +121,11 @@ fun SubSettingScreen(
     onCloudSync2: () -> Unit,
     onCloudSync3: () -> Unit,
     onCloudSync4: () -> Unit,
+    onCloudSync5: () -> Unit,
+    onCloudSync6: () -> Unit,
+    onCloudSync7: () -> Unit,
+    onCloudSync8: () -> Unit,
+    onCloudSync9: () -> Unit,
     onSubUpdate: (String?) -> Unit,
     onEditSub: (String) -> Unit,
     onRemoveSub: (String) -> Unit,
@@ -122,6 +133,10 @@ fun SubSettingScreen(
     onShareClipboard: (String) -> Unit
 ) {
     val subscriptions by viewModel.subsFlow.collectAsStateWithLifecycle()
+    val builtinCloudEnabled by rememberMmkvBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
+    val visibleSubscriptions = subscriptions.filter { subCache ->
+        AppConfig.shouldShowCloudSubscription(subCache.subscription.url, builtinCloudEnabled)
+    }
     var showMenu by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var removeTarget by remember { mutableStateOf<SubscriptionDeleteTarget?>(null) }
@@ -132,7 +147,9 @@ fun SubSettingScreen(
 
     val lazyListState = rememberLazyListState()
     val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
-        viewModel.move(from.index, to.index)
+        val fromId = visibleSubscriptions.getOrNull(from.index)?.guid ?: return@rememberReorderableLazyListState
+        val toId = visibleSubscriptions.getOrNull(to.index)?.guid ?: return@rememberReorderableLazyListState
+        viewModel.moveById(fromId, toId)
     }
 
     Scaffold(
@@ -158,34 +175,71 @@ fun SubSettingScreen(
                             onDismissRequest = { showMenu = false },
                             containerColor = MaterialTheme.colorScheme.surface
                         ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.cloud_sync_1)) },
-                                onClick = {
-                                    showMenu = false
-                                    onCloudSync()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.cloud_sync_2)) },
-                                onClick = {
-                                    showMenu = false
-                                    onCloudSync2()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.cloud_sync_3)) },
-                                onClick = {
-                                    showMenu = false
-                                    onCloudSync3()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.cloud_sync_4)) },
-                                onClick = {
-                                    showMenu = false
-                                    onCloudSync4()
-                                }
-                            )
+                            if (builtinCloudEnabled) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.cloud_sync_1)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onCloudSync()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.cloud_sync_2)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onCloudSync2()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.cloud_sync_3)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onCloudSync3()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.cloud_sync_4)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onCloudSync4()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.cloud_sync_5)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onCloudSync5()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.cloud_sync_6)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onCloudSync6()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.cloud_sync_7)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onCloudSync7()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.cloud_sync_8)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onCloudSync8()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.cloud_sync_9)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onCloudSync9()
+                                    }
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.title_sub_update)) },
                                 onClick = {
@@ -215,7 +269,7 @@ fun SubSettingScreen(
             contentPadding = NavigationBarsBottomPadding()
         ) {
             itemsIndexed(
-                items = subscriptions,
+                items = visibleSubscriptions,
                 key = { _, item -> item.guid }
             ) { _, subCache ->
                 ReorderableItem(reorderableState, key = subCache.guid) { isDragging ->
@@ -335,6 +389,30 @@ fun SubSettingScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                 } else {
                                     Spacer(modifier = Modifier.weight(1f))
+                                }
+                                val subscription = subCache.subscription
+                                val healthText = when {
+                                    subscription.lastUpdateDurationMs <= 0L -> ""
+                                    subscription.lastUpdateSucceeded -> stringResource(
+                                        R.string.sub_health_ok,
+                                        subscription.lastUpdateConfigCount,
+                                        subscription.lastUpdateDurationMs
+                                    )
+
+                                    else -> stringResource(R.string.sub_health_failed)
+                                }
+                                if (healthText.isNotEmpty()) {
+                                    Text(
+                                        text = healthText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (subscription.lastUpdateSucceeded) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.error
+                                        },
+                                        maxLines = 1
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
                                 }
                                 Text(
                                     text = Utils.formatTimestamp(subCache.subscription.lastUpdated),

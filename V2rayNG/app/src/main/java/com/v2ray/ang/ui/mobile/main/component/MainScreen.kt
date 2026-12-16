@@ -1,19 +1,26 @@
 package com.v2ray.ang.ui.mobile.main.component
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,8 +39,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.AppConfig
+import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.ui.mobile.compose.GlassBackground
 import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
@@ -69,6 +79,15 @@ fun MainScreen(
     var showDelDuplicateConfirm by remember { mutableStateOf(false) }
     var showDelInvalidConfirm by remember { mutableStateOf(false) }
     var showSubscriptionUpdateDialog by remember { mutableStateOf(false) }
+    var showCountryMenu by remember { mutableStateOf(false) }
+    var showProtocolMenu by remember { mutableStateOf(false) }
+    val selectedGroupStateFlow = remember(uiState.selectedGroupId) {
+        mainViewModel.serverGroupState(uiState.selectedGroupId)
+    }
+    val selectedGroupState by selectedGroupStateFlow.collectAsStateWithLifecycle()
+    val availableProtocols = remember(selectedGroupState.servers) {
+        selectedGroupState.servers.map { it.profile.configType.name }.distinct().sorted()
+    }
     var showRemoveConfirm by rememberSaveable(stateSaver = ServerDeleteTarget.Saver) {
         mutableStateOf<ServerDeleteTarget?>(null)
     }
@@ -190,9 +209,8 @@ fun MainScreen(
                             MainMoreMenuAction.DeleteInvalid -> showDelInvalidConfirm = true
                             MainMoreMenuAction.ExportAll -> onAction(MainAction.ExportAll)
                             MainMoreMenuAction.LocateSelected -> onAction(MainAction.LocateSelectedServer)
-                            MainMoreMenuAction.SortByTestResults -> onAction(MainAction.SortByTestResults)
-                            MainMoreMenuAction.TestAll -> onAction(MainAction.TestAllServers)
-                            MainMoreMenuAction.TestAllRealPing -> onAction(MainAction.TestRealAllServers)
+                            MainMoreMenuAction.TestLatency -> onAction(MainAction.TestRealAllServers)
+                            MainMoreMenuAction.TestSpeed -> onAction(MainAction.TestSpeed)
                             MainMoreMenuAction.UpdateSubscriptions -> onAction(MainAction.UpdateSubscriptions)
                             MainMoreMenuAction.UpdateSubscriptionsMore -> showSubscriptionUpdateDialog = true
                         }
@@ -216,7 +234,7 @@ fun MainScreen(
                                 end = innerPadding.calculateEndPadding(layoutDirection)
                             )
                     ) {
-                        if (groups.size > 1) {
+                        if (groups.size > 1 && searchQuery.isBlank()) {
                             GroupTabBar(
                                 groups = groups,
                                 selectedTabIndex = pagerState.currentPage.coerceIn(0, groups.lastIndex),
@@ -231,21 +249,143 @@ fun MainScreen(
                                 }
                             )
                         }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (searchQuery.isBlank() &&
+                                uiState.selectedGroupId in uiState.cloudGroupIds &&
+                                uiState.cloudCountries.isNotEmpty()
+                            ) {
+                                Box {
+                                    val selectedCountry = uiState.cloudCountries
+                                        .firstOrNull { it.code == uiState.selectedCloudCountryCode }
+                                    TextButton(onClick = { showCountryMenu = true }) {
+                                        Text(
+                                            "${stringResource(R.string.cloud_country_filter)}: " +
+                                                (selectedCountry?.name ?: stringResource(R.string.cloud_country_all))
+                                        )
+                                    }
+                                    DropdownMenu(
+                                        expanded = showCountryMenu,
+                                        onDismissRequest = { showCountryMenu = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.cloud_country_all)) },
+                                            onClick = {
+                                                showCountryMenu = false
+                                                mainViewModel.selectCloudCountry("")
+                                            }
+                                        )
+                                        uiState.cloudCountries.forEach { country ->
+                                            DropdownMenuItem(
+                                                text = { Text(country.name) },
+                                                onClick = {
+                                                    showCountryMenu = false
+                                                    mainViewModel.selectCloudCountry(country.code)
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            if (availableProtocols.size > 1 || uiState.selectedProtocolFilter.isNotEmpty()) {
+                                val protocolLabel = if (uiState.selectedProtocolFilter.isEmpty()) {
+                                    stringResource(R.string.filter_config_all)
+                                } else {
+                                    uiState.selectedProtocolFilter
+                                }
+                                Box {
+                                    TextButton(onClick = { showProtocolMenu = true }) {
+                                        Text("${stringResource(R.string.title_filter_protocol)}: $protocolLabel")
+                                    }
+                                    DropdownMenu(
+                                        expanded = showProtocolMenu,
+                                        onDismissRequest = { showProtocolMenu = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.filter_config_all)) },
+                                            onClick = {
+                                                showProtocolMenu = false
+                                                onAction(MainAction.SelectProtocol(""))
+                                            }
+                                        )
+                                        availableProtocols.forEach { protocol ->
+                                            DropdownMenuItem(
+                                                text = { Text(protocol) },
+                                                onClick = {
+                                                    showProtocolMenu = false
+                                                    onAction(MainAction.SelectProtocol(protocol))
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
 
-                        HorizontalPager(
-                            state = pagerState,
-                            modifier = Modifier.fillMaxSize(),
-                            userScrollEnabled = true,
-                            beyondViewportPageCount = 1,
-                            key = { page -> groups.getOrNull(page)?.id ?: "group-page-$page" }
-                        ) { page ->
-                            val group = groups.getOrNull(page) ?: return@HorizontalPager
+                        if (searchQuery.isBlank()) {
+                            HorizontalPager(
+                                state = pagerState,
+                                modifier = Modifier.fillMaxSize(),
+                                userScrollEnabled = true,
+                                beyondViewportPageCount = 1,
+                                key = { page -> groups.getOrNull(page)?.id ?: "group-page-$page" }
+                            ) { page ->
+                                val group = groups.getOrNull(page) ?: return@HorizontalPager
 
+                                if (group.id == AppConfig.HOME_GROUP_ID) {
+                                    HomePage(
+                                        statusText = displayText,
+                                        isRunning = isRunning,
+                                        groups = groups.filter { it.id != AppConfig.HOME_GROUP_ID },
+                                        targetGroupId = uiState.homeTargetGroupId,
+                                        onSelectTarget = { mainViewModel.selectHomeTargetGroup(it) },
+                                        onAction = onAction,
+                                        onBrowseNodes = {
+                                            // Open the cloud picked on the home page so its node
+                                            // list is ready for a manual choice.
+                                            val targetId = uiState.homeTargetGroupId
+                                                .takeIf { id -> groups.any { it.id == id } }
+                                                ?: groups.firstOrNull { it.id != AppConfig.HOME_GROUP_ID }?.id
+                                            targetId?.let { onAction(MainAction.SelectGroup(it)) }
+                                        },
+                                        contentPadding = PaddingValues(bottom = bottomBarHeight + 8.dp)
+                                    )
+                                    return@HorizontalPager
+                                }
+
+                                GroupPagerPage(
+                                    groupId = group.id,
+                                    mainViewModel = mainViewModel,
+                                    selectedGuid = selectedGuid,
+                                    locateTarget = uiState.locateTarget,
+                                    doubleColumnDisplay = doubleColumnDisplay,
+                                    searchQuery = searchQuery,
+                                    onSelectServer = { guid -> onAction(MainAction.SelectServer(guid)) },
+                                    onEditServer = { guid, profile -> onAction(MainAction.EditServer(guid, profile)) },
+                                    onShareServer = { guid, profile ->
+                                        shareTarget = Triple(guid, profile, false)
+                                    },
+                                    onMoreServer = { guid, profile ->
+                                        shareTarget = Triple(guid, profile, true)
+                                    },
+                                    onRemoveServer = removeServer,
+                                    contentPadding = PaddingValues(
+                                        start = 0.dp,
+                                        top = 0.dp,
+                                        end = 0.dp,
+                                        bottom = bottomBarHeight + 8.dp
+                                    )
+                                )
+                            }
+                        } else {
                             GroupPagerPage(
-                                groupId = group.id,
+                                groupId = SEARCH_RESULTS_GROUP_ID,
                                 mainViewModel = mainViewModel,
                                 selectedGuid = selectedGuid,
-                                locateTarget = uiState.locateTarget,
+                                locateTarget = null,
                                 doubleColumnDisplay = doubleColumnDisplay,
                                 searchQuery = searchQuery,
                                 onSelectServer = { guid -> onAction(MainAction.SelectServer(guid)) },

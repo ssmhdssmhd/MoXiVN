@@ -42,15 +42,17 @@ object SubscriptionUpdater {
                 ExistingPeriodicWorkPolicy.KEEP
             }
 
-        MmkvManager.decodeSubscriptions()
-            .filter { it.subscription.autoUpdate && it.subscription.url.isNotEmpty() }
-            .forEach { sub ->
-                scheduleOne(
-                    context = context,
-                    subId = sub.guid,
-                    existingWorkPolicy = existingWorkPolicy
+        MmkvManager.decodeSubscriptions().forEach { sub ->
+            if (!AppConfig.shouldShowCloudSubscription(
+                    sub.subscription.url,
+                    MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
                 )
+            ) {
+                cancelOne(context, sub.guid)
+            } else if (sub.subscription.autoUpdate && sub.subscription.url.isNotEmpty()) {
+                scheduleOne(context, sub.guid, existingWorkPolicy)
             }
+        }
         LogUtil.i(
             AppConfig.TAG,
             "SubscriptionUpdater: sync complete forceReschedule=$forceReschedule"
@@ -79,6 +81,16 @@ object SubscriptionUpdater {
     }
 
     /**
+     * Cancel every scheduled background update. The app updates subscriptions once per launch
+     * instead, so a running VPN never keeps refreshing and testing in the background.
+     */
+    fun cancelAll(context: Context = AngApplication.application) {
+        MmkvManager.decodeSubscriptions().forEach { sub ->
+            cancelOne(context, sub.guid)
+        }
+    }
+
+    /**
      * Update the last updated timestamp and reschedule the task.
      * This is used to reset the periodic timer and prevent rapid rescheduling loops.
      */
@@ -102,6 +114,13 @@ object SubscriptionUpdater {
     ) {
         val subItem = MmkvManager.decodeSubscription(subId) ?: return
         val rw = RemoteWorkManager.getInstance(context)
+        // Background periodic updates stay off unless the user opts in; each enabled subscription
+        // would otherwise get its own worker and wake the device on a timer.
+        if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_BACKGROUND_SUB_UPDATE, false)) {
+            cancelOne(context, subId)
+            LogUtil.d(AppConfig.TAG, "SubscriptionUpdater: background updates disabled, skip")
+            return
+        }
         if (!subItem.autoUpdate) {
             cancelOne(context, subId)
             LogUtil.d(AppConfig.TAG, "SubscriptionUpdater: cancelled task for ${subItem.remarks}")

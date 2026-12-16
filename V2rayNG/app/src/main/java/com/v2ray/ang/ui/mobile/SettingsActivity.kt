@@ -92,6 +92,7 @@ fun SettingsScreen(
     var fragmentSettingsExpanded by rememberSaveable { mutableStateOf(false) }
     var observatorySettingsExpanded by rememberSaveable { mutableStateOf(false) }
     var advancedSettingsExpanded by rememberSaveable { mutableStateOf(true) }
+    var apiSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var modeSettingsExpanded by rememberSaveable { mutableStateOf(true) }
 
     var localDns by rememberMmkvBool(AppConfig.PREF_LOCAL_DNS_ENABLED, false)
@@ -135,7 +136,7 @@ fun SettingsScreen(
     var socksEnableUdp by rememberMmkvBool(AppConfig.PREF_SOCKS_ENABLE_UDP, AppConfig.DEFAULT_SOCKS_ENABLE_UDP)
     var proxySharing by rememberMmkvBool(AppConfig.PREF_PROXY_SHARING, false)
 
-    var speedEnabled by rememberMmkvBool(AppConfig.PREF_SPEED_ENABLED, false)
+    var speedEnabled by rememberMmkvBool(AppConfig.PREF_SPEED_ENABLED, true)
     var confirmRemove by rememberMmkvBool(AppConfig.PREF_CONFIRM_REMOVE, false)
     var doubleColumnDisplay by rememberMmkvBool(AppConfig.PREF_DOUBLE_COLUMN_DISPLAY, false)
     var groupAllDisplay by rememberMmkvBool(AppConfig.PREF_GROUP_ALL_DISPLAY, false)
@@ -164,8 +165,14 @@ fun SettingsScreen(
     var delayTestUrl by rememberMmkvString(AppConfig.PREF_DELAY_TEST_URL, "")
     var realPingConcurrency by rememberMmkvString(AppConfig.PREF_REAL_PING_CONCURRENCY, "16")
     var ipApiUrl by rememberMmkvString(AppConfig.PREF_IP_API_URL, "")
+    var builtinCloudEnabled by rememberMmkvBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
     var autoRemoveInvalidAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false)
     var autoSortAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_SORT_AFTER_TEST, false)
+    var startupAutoTest by rememberMmkvBool(AppConfig.PREF_STARTUP_AUTO_TEST, true)
+    var autoSwitchNode by rememberMmkvBool(AppConfig.PREF_AUTO_SWITCH_NODE, false)
+    var backgroundSubUpdate by rememberMmkvBool(AppConfig.PREF_BACKGROUND_SUB_UPDATE, false)
+    var pauseOnConnect by rememberMmkvBool(AppConfig.PREF_PAUSE_ON_CONNECT, true)
+    var homePage by rememberMmkvBool(AppConfig.PREF_HOME_PAGE, true)
 
     val isVpn = mode == VPN
     val hevTunEnabled = isVpn && useHevTun
@@ -642,6 +649,25 @@ fun SettingsScreen(
             }
 
             CollapsiblePreferenceGroupHeader(
+                title = stringResource(R.string.title_api_settings),
+                expanded = apiSettingsExpanded,
+                onExpandedChange = { apiSettingsExpanded = it }
+            )
+            if (apiSettingsExpanded) {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_enable_builtin_cloud),
+                    summary = stringResource(R.string.summary_pref_enable_builtin_cloud),
+                    checked = builtinCloudEnabled,
+                    onCheckedChange = { builtinCloudEnabled = it }
+                )
+                SettingsEditItem(
+                    title = stringResource(R.string.title_pref_ip_api_url),
+                    value = ipApiUrl,
+                    onValueChanged = { ipApiUrl = it }
+                )
+            }
+
+            CollapsiblePreferenceGroupHeader(
                 title = stringResource(R.string.title_advanced),
                 expanded = advancedSettingsExpanded,
                 onExpandedChange = { advancedSettingsExpanded = it }
@@ -671,11 +697,6 @@ fun SettingsScreen(
                     keyboardNumber = true,
                     onValueChanged = { realPingConcurrency = it }
                 )
-                SettingsEditItem(
-                    title = stringResource(R.string.title_pref_ip_api_url),
-                    value = ipApiUrl,
-                    onValueChanged = { ipApiUrl = it }
-                )
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_auto_remove_invalid_after_test),
                     summary = stringResource(R.string.summary_pref_auto_remove_invalid_after_test),
@@ -687,6 +708,36 @@ fun SettingsScreen(
                     summary = stringResource(R.string.summary_pref_auto_sort_after_test),
                     checked = autoSortAfterTest,
                     onCheckedChange = { autoSortAfterTest = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_startup_auto_test),
+                    summary = stringResource(R.string.summary_pref_startup_auto_test),
+                    checked = startupAutoTest,
+                    onCheckedChange = { startupAutoTest = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_auto_switch_node),
+                    summary = stringResource(R.string.summary_pref_auto_switch_node),
+                    checked = autoSwitchNode,
+                    onCheckedChange = { autoSwitchNode = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_home_page),
+                    summary = stringResource(R.string.summary_pref_home_page),
+                    checked = homePage,
+                    onCheckedChange = { homePage = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_background_sub_update),
+                    summary = stringResource(R.string.summary_pref_background_sub_update),
+                    checked = backgroundSubUpdate,
+                    onCheckedChange = { backgroundSubUpdate = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_pause_on_connect),
+                    summary = stringResource(R.string.summary_pref_pause_on_connect),
+                    checked = pauseOnConnect,
+                    onCheckedChange = { pauseOnConnect = it }
                 )
             }
 

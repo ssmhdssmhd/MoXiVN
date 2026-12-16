@@ -248,9 +248,8 @@ private fun MainMoreMenuAction.dispatch(onAction: (MainAction) -> Unit, onBulkDe
         MainMoreMenuAction.DeleteInvalid -> onBulkDelete(TvBulkDeleteTarget.Invalid)
         MainMoreMenuAction.ExportAll -> onAction(MainAction.ExportAll)
         MainMoreMenuAction.LocateSelected -> onAction(MainAction.LocateSelectedServer)
-        MainMoreMenuAction.SortByTestResults -> onAction(MainAction.SortByTestResults)
-        MainMoreMenuAction.TestAll -> onAction(MainAction.TestAllServers)
-        MainMoreMenuAction.TestAllRealPing -> onAction(MainAction.TestRealAllServers)
+        MainMoreMenuAction.TestLatency -> onAction(MainAction.TestRealAllServers)
+        MainMoreMenuAction.TestSpeed -> onAction(MainAction.TestSpeed)
         MainMoreMenuAction.UpdateSubscriptions -> onAction(MainAction.UpdateSubscriptions)
     }
 }

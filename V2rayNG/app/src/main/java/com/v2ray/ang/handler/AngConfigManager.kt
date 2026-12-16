@@ -483,6 +483,14 @@ object AngConfigManager {
      */
     fun updateConfigViaSub(it: SubscriptionCache): SubscriptionUpdateResult {
         try {
+            if (!AppConfig.shouldShowCloudSubscription(
+                    it.subscription.url,
+                    MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
+                )
+            ) {
+                return SubscriptionUpdateResult(skipCount = 1)
+            }
+
             // Check if disabled
             if (!it.subscription.enabled) {
                 return SubscriptionUpdateResult(skipCount = 1)
@@ -506,6 +514,7 @@ object AngConfigManager {
                 }
             }
             LogUtil.i(AppConfig.TAG, url)
+            val startedAt = System.currentTimeMillis()
             val userAgent = it.subscription.userAgent
             val requestHeaders = it.subscription.requestHeaders
             val proxyUsername = SettingsManager.getSocksUsername()
@@ -522,9 +531,15 @@ object AngConfigManager {
                 )
             }
 
-            var configText = try {
+            var configText = ""
+            var notModified = false
+            var etag = it.subscription.etag
+            var lastModified = it.subscription.lastModified
+
+            // Ask the panel whether the stored copy is still current before downloading it again.
+            try {
                 val httpPort = SettingsManager.getHttpPort()
-                HttpUtil.getUrlContentWithUserAgent(
+                val conditional = HttpUtil.getUrlContentIfChanged(
                     UrlContentRequest(
                         url = url,
                         userAgent = userAgent,
@@ -534,21 +549,38 @@ object AngConfigManager {
                         proxyUsername = proxyUsername,
                         proxyPassword = proxyPassword
                     ),
-                    captureUsageInfo
+                    etag = it.subscription.etag,
+                    lastModified = it.subscription.lastModified,
+                    onResponseHeaders = captureUsageInfo
                 )
+                if (conditional == null) {
+                    notModified = true
+                } else {
+                    configText = conditional.body
+                    etag = conditional.etag
+                    lastModified = conditional.lastModified
+                }
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
-                ""
             }
-            if (configText.isEmpty()) {
+            if (notModified && MmkvManager.decodeServerList(it.guid).isEmpty()) {
+                // Nothing cached to keep, so the 304 is useless and a full download is required.
+                notModified = false
+            }
+            if (!notModified && configText.isEmpty()) {
                 configText = try {
+                    val fallbackHeaders: (Headers) -> Unit = { headers ->
+                        captureUsageInfo(headers)
+                        etag = headers["ETag"]
+                        lastModified = headers["Last-Modified"]
+                    }
                     HttpUtil.getUrlContentWithUserAgent(
                         UrlContentRequest(
                             url = url,
                             userAgent = userAgent,
                             requestHeaders = requestHeaders
                         ),
-                        captureUsageInfo
+                        fallbackHeaders
                     )
                 } catch (e: Exception) {
                     LogUtil.e(AppConfig.TAG, "Update subscription: Failed to get URL content with user agent", e)
@@ -556,7 +588,7 @@ object AngConfigManager {
                 }
             }
             // GitHub raw files are frequently blocked in mainland China; retry through a mirror.
-            if (configText.isEmpty() && url.startsWith("https://raw.githubusercontent.com/")) {
+            if (!notModified && configText.isEmpty() && url.startsWith("https://raw.githubusercontent.com/")) {
                 for (prefix in AppConfig.GITHUB_MIRRORS) {
                     configText = try {
                         HttpUtil.getUrlContentWithUserAgent(
@@ -573,8 +605,27 @@ object AngConfigManager {
                     if (configText.isNotEmpty()) break
                 }
             }
-            if (configText.isEmpty()) {
+            if (!notModified && configText.isEmpty()) {
+                it.subscription.lastUpdateSucceeded = false
+                it.subscription.lastUpdateDurationMs = System.currentTimeMillis() - startedAt
+                MmkvManager.encodeSubscription(it.guid, it.subscription)
                 return SubscriptionUpdateResult(failureCount = 1)
+            }
+
+            if (notModified) {
+                // The panel confirmed the stored configs are current, so keep them untouched.
+                val existingCount = MmkvManager.decodeServerList(it.guid).size
+                it.subscription.lastUpdated = System.currentTimeMillis()
+                it.subscription.lastUpdateSucceeded = true
+                it.subscription.lastUpdateConfigCount = existingCount
+                it.subscription.lastUpdateDurationMs = System.currentTimeMillis() - startedAt
+                usageInfo?.let { info -> it.subscription.usageInfo = info }
+                MmkvManager.encodeSubscription(it.guid, it.subscription)
+                LogUtil.i(
+                    AppConfig.TAG,
+                    "Subscription unchanged: ${it.subscription.remarks}, $existingCount configs"
+                )
+                return SubscriptionUpdateResult(configCount = existingCount, successCount = 1)
             }
 
             val count = parseConfigViaSub(extractShareLinks(configText) ?: configText, it.guid, false)
@@ -582,6 +633,11 @@ object AngConfigManager {
                 it.subscription.lastUpdated = System.currentTimeMillis()
                 // Replaced on every successful update so the box disappears if the panel stops sending the headers.
                 it.subscription.usageInfo = usageInfo
+                it.subscription.etag = etag
+                it.subscription.lastModified = lastModified
+                it.subscription.lastUpdateSucceeded = true
+                it.subscription.lastUpdateConfigCount = count
+                it.subscription.lastUpdateDurationMs = System.currentTimeMillis() - startedAt
                 MmkvManager.encodeSubscription(it.guid, it.subscription)
                 LogUtil.i(AppConfig.TAG, "Subscription updated: ${it.subscription.remarks}, $count configs")
                 return SubscriptionUpdateResult(
@@ -590,6 +646,9 @@ object AngConfigManager {
                 )
             } else {
                 // Got response but no valid configs parsed
+                it.subscription.lastUpdateSucceeded = false
+                it.subscription.lastUpdateDurationMs = System.currentTimeMillis() - startedAt
+                MmkvManager.encodeSubscription(it.guid, it.subscription)
                 return SubscriptionUpdateResult(failureCount = 1)
             }
         } catch (e: Exception) {
@@ -652,6 +711,26 @@ object AngConfigManager {
             .map { it.first }
             .toMutableList()
         MmkvManager.encodeServerList(sorted, subId)
+    }
+
+    /**
+     * Sorts servers by measured download speed for a subscription, with unmeasured servers last.
+     *
+     * @param subId The subscription ID.
+     */
+    fun sortBySpeedForSub(subId: String) {
+        val serverList = MmkvManager.decodeServerList(subId)
+        if (serverList.isEmpty()) return
+
+        val stats = serverList.map { guid ->
+            val affiliation = MmkvManager.decodeServerAffiliationInfo(guid)
+            ServerTestOrder.Stat(
+                guid = guid,
+                delayMillis = affiliation?.testDelayMillis ?: 0L,
+                speedBytesPerSecond = affiliation?.testSpeedBytesPerSecond ?: 0L
+            )
+        }
+        MmkvManager.encodeServerList(ServerTestOrder.bySpeed(stats).toMutableList(), subId)
     }
 
     /**

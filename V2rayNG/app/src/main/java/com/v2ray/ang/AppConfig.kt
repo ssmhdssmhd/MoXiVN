@@ -93,7 +93,19 @@ object AppConfig {
     const val PREF_AUTO_TEST_AFTER_UPDATE_SUBSCRIPTION = "pref_auto_test_after_update_subscription"
     const val PREF_AUTO_REMOVE_INVALID_AFTER_TEST = "pref_auto_remove_invalid_after_test"
     const val PREF_AUTO_SORT_AFTER_TEST = "pref_auto_sort_after_test"
+    const val PREF_STARTUP_AUTO_TEST = "pref_startup_auto_test"
+    const val PREF_AUTO_SWITCH_NODE = "pref_auto_switch_node"
+    const val PREF_BACKGROUND_SUB_UPDATE = "pref_background_sub_update"
+    const val PREF_PAUSE_ON_CONNECT = "pref_pause_on_connect"
+    const val PREF_HOME_PAGE = "pref_home_page"
+    const val PREF_HOME_TARGET_GROUP = "pref_home_target_group"
+
+    /** Virtual group id for the one-tap home page; never persisted as a subscription id. */
+    const val HOME_GROUP_ID = "__home__"
     const val PREF_REAL_PING_CONCURRENCY = "pref_real_ping_concurrency"
+    const val PREF_ENABLE_BUILTIN_CLOUD = "pref_enable_builtin_cloud"
+    const val PREF_CLOUD_COUNTRY = "pref_cloud_country"
+    const val PREF_PROTOCOL_FILTER = "pref_protocol_filter"
 
     /** Cache keys. */
     const val CACHE_SUBSCRIPTION_ID = "cache_subscription_id"
@@ -166,6 +178,46 @@ object AppConfig {
     const val CLOUD_SUB_URL_4 =
         "https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.txt"
     const val CLOUD_SUB_REMARKS_4 = "云端 4"
+    const val CLOUD_SUB_URL_5 =
+        "https://raw.githubusercontent.com/mfuu/FreeProxies/main/sub"
+    const val CLOUD_SUB_REMARKS_5 = "云端 5"
+    const val CLOUD_SUB_URL_6 =
+        "https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub"
+    const val CLOUD_SUB_REMARKS_6 = "云端 6"
+
+    /**
+     * Cloudflare-hosted free-node collection. The host blocks mainland requests, so updates must
+     * go through a relay: the update path tries the local proxy first and only then the direct
+     * connection.
+     */
+    const val CLOUD_SUB_URL_7 = "https://shadows-back.pages.dev/all"
+    const val CLOUD_SUB_REMARKS_7 = "云端 7"
+
+    /** GitHub free-node lists refreshed daily; mirrors cover blocked raw downloads. */
+    const val CLOUD_SUB_URL_8 =
+        "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt"
+    const val CLOUD_SUB_REMARKS_8 = "云端 8"
+    const val CLOUD_SUB_URL_9 =
+        "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/normal/patterniha-Free-Configs.txt"
+    const val CLOUD_SUB_REMARKS_9 = "云端 9"
+    val BUILTIN_CLOUD_SUBSCRIPTION_URLS = setOf(
+        CLOUD_SUB_URL,
+        CLOUD_SUB_URL_2,
+        CLOUD_SUB_URL_3,
+        CLOUD_SUB_URL_4,
+        CLOUD_SUB_URL_5,
+        CLOUD_SUB_URL_6,
+        CLOUD_SUB_URL_7,
+        CLOUD_SUB_URL_8,
+        CLOUD_SUB_URL_9,
+    )
+
+    fun isBuiltinCloudSubscriptionUrl(url: String): Boolean =
+        url in BUILTIN_CLOUD_SUBSCRIPTION_URLS
+
+    fun shouldShowCloudSubscription(url: String, cloudEnabled: Boolean): Boolean =
+        cloudEnabled || !isBuiltinCloudSubscriptionUrl(url)
+
     const val DELAY_TEST_URL = "https://www.gstatic.com/generate_204"
     const val DELAY_TEST_URL2 = "https://www.google.com/generate_204"
     const val OBSERVATORY_LEAST_PING_INTERVAL = "3m"

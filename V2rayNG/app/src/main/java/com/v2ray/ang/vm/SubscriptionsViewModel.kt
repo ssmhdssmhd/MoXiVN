@@ -169,7 +169,46 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
         syncCloudSubscription(AppConfig.CLOUD_SUB_URL_4, AppConfig.CLOUD_SUB_REMARKS_4)
     }
 
+    /**
+     * Creates the built-in "云端 5" subscription when missing, then syncs the GitHub free-node list.
+     */
+    fun syncCloudSubscription5() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL_5, AppConfig.CLOUD_SUB_REMARKS_5)
+    }
+
+    /**
+     * Creates the built-in "云端 6" subscription when missing, then syncs the GitHub free-node list.
+     */
+    fun syncCloudSubscription6() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL_6, AppConfig.CLOUD_SUB_REMARKS_6)
+    }
+
+    /**
+     * Creates the built-in "云端 7" subscription when missing, then syncs the Cloudflare free-node
+     * list. The host rejects mainland requests, so this update relies on the local proxy relay.
+     */
+    fun syncCloudSubscription7() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL_7, AppConfig.CLOUD_SUB_REMARKS_7)
+    }
+
+    /** Creates and syncs "云端 8", the verified GitHub free-node list. */
+    fun syncCloudSubscription8() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL_8, AppConfig.CLOUD_SUB_REMARKS_8)
+    }
+
+    /** Creates and syncs "云端 9", the aggregated GitHub free-node list. */
+    fun syncCloudSubscription9() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL_9, AppConfig.CLOUD_SUB_REMARKS_9)
+    }
+
     private fun syncCloudSubscription(url: String, remarks: String) {
+        if (!AppConfig.shouldShowCloudSubscription(
+                url,
+                MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
+            )
+        ) {
+            return
+        }
         val existing = MmkvManager.decodeSubscriptions()
             .firstOrNull { it.subscription.url == url }
         val subId = existing?.guid ?: run {
@@ -189,7 +228,7 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
             toastError(R.string.toast_failure)
             return
         }
-        SubscriptionUpdater.syncOne(app, subId)
+        SubscriptionUpdater.cancelOne(app, subId)
         reload()
         updateSubscriptionsOnly(subId)
     }

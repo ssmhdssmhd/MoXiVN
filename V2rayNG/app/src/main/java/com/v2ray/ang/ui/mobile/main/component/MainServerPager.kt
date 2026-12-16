@@ -73,6 +73,12 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.math.abs
 
+/**
+ * Virtual group id holding the aggregated matches of a search across every subscription. It is not
+ * a subscription GUID, so it never collides with a stored group.
+ */
+internal const val SEARCH_RESULTS_GROUP_ID = "__search_results__"
+
 internal data class ServerRowUiModel(
     val guid: String,
     val profile: ProfileItem,
@@ -80,6 +86,7 @@ internal data class ServerRowUiModel(
     val statistics: String,
     val typeDescription: String,
     val testDelayMillis: Long,
+    val testSpeedBytesPerSecond: Long = 0L,
     val subscriptionBadge: String,
 )
 
@@ -116,6 +123,7 @@ internal fun buildServerRowUiModel(
             ?: AngConfigManager.generateDescription(profile),
         typeDescription = serverProtocolDescription(profile),
         testDelayMillis = server.testDelayMillis,
+        testSpeedBytesPerSecond = server.testSpeedBytesPerSecond,
         subscriptionBadge = subscriptionRemarks.firstOrNull()?.toString().orEmpty(),
     )
 }
@@ -383,11 +391,22 @@ private fun ServerListItem(
     doubleColumnDisplay: Boolean,
     actions: ServerRowActions
 ) {
-    val testResult = if (row.testDelayMillis == 0L) {
+    val testResult = when {
+        row.testDelayMillis == 0L -> ""
+        row.testDelayMillis < 0L -> stringResource(R.string.server_test_failed)
+        else -> stringResource(R.string.server_test_delay_value, row.testDelayMillis)
+    }
+    val speedResult = if (row.testSpeedBytesPerSecond <= 0L) {
         ""
     } else {
-        stringResource(R.string.server_test_delay_value, row.testDelayMillis)
+        stringResource(
+            R.string.server_test_speed_value,
+            row.testSpeedBytesPerSecond / 1024f / 1024f
+        )
     }
+    val testSummary = listOf(testResult, speedResult)
+        .filter { it.isNotEmpty() }
+        .joinToString("  ·  ")
     val selectedStateDescription = if (isSelected) {
         stringResource(R.string.acc_selected_server)
     } else {
@@ -509,7 +528,7 @@ private fun ServerListItem(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    testResult,
+                    testSummary,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (row.testDelayMillis < 0L) colorPingRed else colorPing,
                     maxLines = 1,
