@@ -660,4 +660,5 @@
     <string name="cloud_fetch_route_direct">direct</string>
     <string name="cloud_fetch_route_mirror">mirror</string>
     <string name="cloud_fetch_route_proxy">local proxy</string>
+    <string name="cloud_fetch_route_cdn">CDN (jsDelivr)</string>
 </resources>

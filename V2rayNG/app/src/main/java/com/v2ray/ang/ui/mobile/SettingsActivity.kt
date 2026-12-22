@@ -50,7 +50,12 @@ import com.v2ray.ang.ui.mobile.compose.SettingsSwitchItem
 import com.v2ray.ang.ui.mobile.compose.ThemeManager
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.vm.SettingsViewModel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+
+private const val CLOUD_TEST_PARALLELISM = 2
 
 class SettingsActivity : BaseComponentActivity() {
 
@@ -176,24 +181,27 @@ fun SettingsScreen(
 
     // Cloud fetch test: read-only probe results, kept only while this screen is alive.
     val cloudTestScope = rememberCoroutineScope()
-    var cloudTestRunning by remember { mutableStateOf(false) }
-    var cloudTestingUrl by remember { mutableStateOf("") }
+    var cloudTestingUrls by remember { mutableStateOf(emptySet<String>()) }
     var cloudTestResults by remember {
         mutableStateOf<Map<String, CloudSubscriptionFetcher.Result>>(emptyMap())
     }
+    val cloudTestRunning = cloudTestingUrls.isNotEmpty()
     fun runCloudFetchTest(targets: List<CloudSubscriptionFetcher.Source>) {
-        if (cloudTestRunning) return
-        cloudTestRunning = true
+        val pending = targets.filterNot { it.url in cloudTestingUrls }
+        if (pending.isEmpty()) return
+        cloudTestingUrls = cloudTestingUrls + pending.map { it.url }
         cloudTestScope.launch {
-            try {
-                targets.forEach { source ->
-                    cloudTestingUrl = source.url
-                    val result = CloudSubscriptionFetcher.fetch(source)
-                    cloudTestResults = cloudTestResults + (source.url to result)
+            val permits = Semaphore(CLOUD_TEST_PARALLELISM)
+            coroutineScope {
+                pending.forEach { source ->
+                    launch {
+                        permits.withPermit {
+                            val result = CloudSubscriptionFetcher.fetch(source)
+                            cloudTestResults = cloudTestResults + (source.url to result)
+                            cloudTestingUrls = cloudTestingUrls - source.url
+                        }
+                    }
                 }
-            } finally {
-                cloudTestingUrl = ""
-                cloudTestRunning = false
             }
         }
     }
@@ -685,7 +693,7 @@ fun SettingsScreen(
                 )
                 CloudSubscriptionFetcher.sources.forEach { source ->
                     val result = cloudTestResults[source.url]
-                    val status = if (cloudTestingUrl == source.url) {
+                    val status = if (source.url in cloudTestingUrls) {
                         stringResource(R.string.cloud_fetch_testing)
                     } else if (result == null) {
                         stringResource(R.string.cloud_fetch_idle)
@@ -697,6 +705,9 @@ fun SettingsScreen(
                             when (result.route) {
                                 CloudSubscriptionFetcher.Route.DIRECT ->
                                     stringResource(R.string.cloud_fetch_route_direct)
+
+                                CloudSubscriptionFetcher.Route.JSDELIVR ->
+                                    stringResource(R.string.cloud_fetch_route_cdn)
 
                                 CloudSubscriptionFetcher.Route.MIRROR ->
                                     stringResource(R.string.cloud_fetch_route_mirror)

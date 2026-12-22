@@ -656,4 +656,5 @@
     <string name="cloud_fetch_route_direct">直连</string>
     <string name="cloud_fetch_route_mirror">镜像</string>
     <string name="cloud_fetch_route_proxy">本地代理</string>
+    <string name="cloud_fetch_route_cdn">CDN（jsDelivr）</string>
 </resources>

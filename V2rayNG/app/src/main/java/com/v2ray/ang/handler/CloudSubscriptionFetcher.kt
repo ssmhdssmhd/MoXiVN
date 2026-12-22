@@ -9,17 +9,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Fetches the built-in cloud subscriptions with the full fallback chain: direct, GitHub mirrors,
- * then the local proxy. The updater and the settings fetch test share this so both report the same
- * capability and a single blocked route never hides a working one.
+ * Fetches the built-in cloud subscriptions with the full fallback chain: direct, jsDelivr, GitHub
+ * mirrors, then the local proxy. A body only counts when it really contains share links, so an
+ * HTML error page served with HTTP 200 no longer hides a working route.
  */
 object CloudSubscriptionFetcher {
 
     private const val RAW_GITHUB_PREFIX = "https://raw.githubusercontent.com/"
-    private const val RETRY_DELAY_MS = 400L
-    private const val ATTEMPTS = 2
+    private const val JSDELIVR_PREFIX = "https://cdn.jsdelivr.net/gh/"
+    private const val MIRROR_TIMEOUT_MS = 5000
+    private const val USER_AGENT = "v2rayNG"
 
-    enum class Route { NONE, DIRECT, MIRROR, PROXY }
+    enum class Route { NONE, DIRECT, JSDELIVR, MIRROR, PROXY }
 
     enum class Failure { NONE, NETWORK, EMPTY }
 
@@ -49,20 +50,28 @@ object CloudSubscriptionFetcher {
         Source(AppConfig.CLOUD_SUB_REMARKS_9, AppConfig.CLOUD_SUB_URL_9),
     )
 
-    suspend fun fetch(source: Source, timeoutMs: Int = 8000): Result =
+    private data class Outcome(val fetched: Fetched?, val responded: Boolean)
+
+    suspend fun fetch(source: Source, timeoutMs: Int = 6000): Result =
         withContext(Dispatchers.IO) {
             val startedAt = System.currentTimeMillis()
-            val fetched = try {
-                fetchTextBlocking(source.url, timeoutMs)
+            val outcome = try {
+                fetchOutcome(source.url, timeoutMs)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                null
+                Outcome(null, false)
             }
             val durationMs = System.currentTimeMillis() - startedAt
-            if (fetched == null) {
-                return@withContext Result(source, false, 0, durationMs, Route.NONE, Failure.NETWORK)
-            }
+            val fetched = outcome.fetched
+                ?: return@withContext Result(
+                    source = source,
+                    success = false,
+                    linkCount = 0,
+                    durationMs = durationMs,
+                    route = Route.NONE,
+                    failure = if (outcome.responded) Failure.EMPTY else Failure.NETWORK
+                )
             val linkCount = countLinks(fetched.body)
             Result(
                 source = source,
@@ -78,51 +87,106 @@ object CloudSubscriptionFetcher {
      * Blocking fetch used by [AngConfigManager] on its IO worker.
      *
      * @param includeDirect false when the caller already tried a direct request, so only the
-     *   mirror and local-proxy routes are attempted.
+     *   jsDelivr, mirror and local-proxy routes are attempted.
      */
     fun fetchTextBlocking(
         url: String,
-        timeoutMs: Int = 10000,
+        timeoutMs: Int = 8000,
         includeDirect: Boolean = true
-    ): Fetched? {
+    ): Fetched? = fetchOutcome(url, timeoutMs, includeDirect).fetched
+
+    private fun fetchOutcome(
+        url: String,
+        timeoutMs: Int = 8000,
+        includeDirect: Boolean = true
+    ): Outcome {
+        var responded = false
+
+        fun attempt(
+            candidate: String,
+            route: Route,
+            timeout: Int,
+            detail: String = "",
+            httpPort: Int = 0
+        ): Fetched? {
+            val body = request(candidate, timeout, httpPort) ?: return null
+            responded = true
+            // A 200 page without share links is an error page, not a usable subscription.
+            if (countLinks(body) <= 0) return null
+            return Fetched(body, route, detail)
+        }
+
         if (includeDirect) {
-            request(url, timeoutMs)?.let { return Fetched(it, Route.DIRECT) }
+            attempt(url, Route.DIRECT, timeoutMs)?.let { return Outcome(it, true) }
         }
         if (url.startsWith(RAW_GITHUB_PREFIX)) {
+            jsDelivrUrl(url)?.let { fallback ->
+                attempt(fallback, Route.JSDELIVR, timeoutMs)?.let { return Outcome(it, true) }
+            }
             for (prefix in AppConfig.GITHUB_MIRRORS) {
-                request(prefix + url, timeoutMs)?.let { return Fetched(it, Route.MIRROR, prefix) }
+                attempt(
+                    candidate = prefix + url,
+                    route = Route.MIRROR,
+                    timeout = minOf(MIRROR_TIMEOUT_MS, timeoutMs),
+                    detail = prefix
+                )?.let { return Outcome(it, true) }
             }
         }
         // Last resort: the local proxy only answers while a node is connected.
         val httpPort = SettingsManager.getHttpPort()
         if (httpPort > 0) {
-            request(url, timeoutMs, httpPort)?.let { return Fetched(it, Route.PROXY) }
+            attempt(url, Route.PROXY, timeoutMs, httpPort = httpPort)
+                ?.let { return Outcome(it, true) }
         }
-        return null
+        return Outcome(null, responded)
     }
 
-    private fun request(url: String, timeoutMs: Int, httpPort: Int = 0): String? {
-        repeat(ATTEMPTS) { attempt ->
-            val body = try {
-                HttpUtil.getUrlContent(
-                    UrlContentRequest(url = url, timeout = timeoutMs, httpPort = httpPort)
-                )
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                null
-            }
-            if (!body.isNullOrBlank()) return body
-            if (attempt < ATTEMPTS - 1) runCatching { Thread.sleep(RETRY_DELAY_MS) }
-        }
-        return null
+    private fun request(url: String, timeoutMs: Int, httpPort: Int = 0): String? = try {
+        HttpUtil.getUrlContentWithUserAgent(
+            UrlContentRequest(
+                url = url,
+                timeout = timeoutMs,
+                httpPort = httpPort,
+                userAgent = USER_AGENT
+            )
+        ).ifBlank { null }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        null
     }
+
+    /** Maps a raw.githubusercontent URL onto the jsDelivr CDN, which mainland users can reach. */
+    private fun jsDelivrUrl(url: String): String? {
+        val rest = url.removePrefix(RAW_GITHUB_PREFIX)
+        val parts = rest.split('/', limit = 4)
+        if (parts.size < 4 || parts.any { it.isBlank() }) return null
+        return "$JSDELIVR_PREFIX${parts[0]}/${parts[1]}@${parts[2]}/${parts[3]}"
+    }
+
+    private val LINK_REGEX =
+        Regex("(?:ss|ssr|vmess|vless|trojan|hysteria2?|hy2|tuic|anytls)://")
 
     /** Counts share links in a plain, base64 or AutoScrape JSON body. */
     private fun countLinks(body: String): Int {
-        if (body.trimStart().startsWith("{")) {
+        val trimmed = body.trimStart()
+        if (trimmed.startsWith("{")) {
             return Regex("\"link\"\\s*:").findAll(body).count()
         }
-        return Utils.decode(body).lineSequence().count { it.contains("://") }
+        if (trimmed.startsWith("<")) return 0
+        val decoded = Utils.decode(body)
+        if (decoded != body && LINK_REGEX.containsMatchIn(decoded)) {
+            return LINK_REGEX.findAll(decoded).count()
+        }
+        if (LINK_REGEX.containsMatchIn(body)) {
+            return LINK_REGEX.findAll(body).count()
+        }
+        // Base64 blobs pasted with line breaks only decode after the whitespace is removed.
+        val compact = Utils.decode(body.filterNot { it.isWhitespace() })
+        return if (compact != body && LINK_REGEX.containsMatchIn(compact)) {
+            LINK_REGEX.findAll(compact).count()
+        } else {
+            0
+        }
     }
 }
