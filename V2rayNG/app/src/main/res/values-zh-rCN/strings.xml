@@ -643,4 +643,17 @@
     <string name="home_cloud_not_selected">未选择云端</string>
     <string name="title_pref_pause_on_connect">启用时暂停后台测速与更新</string>
     <string name="summary_pref_pause_on_connect">已连接节点时不再自动测速、自动拉取订阅，减少后台耗电；手动测试与手动更新订阅仍可使用。默认开启。</string>
+    <string name="title_core_tuning">内核调优</string>
+    <string name="title_test_subscription">测试与订阅</string>
+    <string name="title_pref_cloud_fetch_test">云端拉取测试</string>
+    <string name="summary_pref_cloud_fetch_test">逐个测试内置云端能否成功拉取，显示节点数量、耗时与实际走的线路。只做测试，不会修改已保存的节点。</string>
+    <string name="action_cloud_fetch_test">测试全部云端</string>
+    <string name="cloud_fetch_idle">未测试</string>
+    <string name="cloud_fetch_testing">测试中…</string>
+    <string name="cloud_fetch_ok">成功：%1$d 个节点 · %2$s · %3$s</string>
+    <string name="cloud_fetch_fail_network">失败：无法连接上游</string>
+    <string name="cloud_fetch_fail_empty">失败：未解析到节点</string>
+    <string name="cloud_fetch_route_direct">直连</string>
+    <string name="cloud_fetch_route_mirror">镜像</string>
+    <string name="cloud_fetch_route_proxy">本地代理</string>
 </resources>

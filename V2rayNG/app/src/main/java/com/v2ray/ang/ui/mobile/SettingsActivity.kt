@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.VPN
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.AppLocaleManager
+import com.v2ray.ang.handler.CloudSubscriptionFetcher
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.MmkvManager.rememberMmkvBool
 import com.v2ray.ang.handler.MmkvManager.rememberMmkvString
@@ -88,10 +90,9 @@ fun SettingsScreen(
     var uiSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var vpnSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var coreSettingsExpanded by rememberSaveable { mutableStateOf(true) }
-    var muxSettingsExpanded by rememberSaveable { mutableStateOf(false) }
-    var fragmentSettingsExpanded by rememberSaveable { mutableStateOf(false) }
-    var observatorySettingsExpanded by rememberSaveable { mutableStateOf(false) }
+    var coreTuningExpanded by rememberSaveable { mutableStateOf(false) }
     var advancedSettingsExpanded by rememberSaveable { mutableStateOf(true) }
+    var testSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var apiSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var modeSettingsExpanded by rememberSaveable { mutableStateOf(true) }
 
@@ -172,6 +173,30 @@ fun SettingsScreen(
     var autoSwitchNode by rememberMmkvBool(AppConfig.PREF_AUTO_SWITCH_NODE, false)
     var backgroundSubUpdate by rememberMmkvBool(AppConfig.PREF_BACKGROUND_SUB_UPDATE, false)
     var pauseOnConnect by rememberMmkvBool(AppConfig.PREF_PAUSE_ON_CONNECT, true)
+
+    // Cloud fetch test: read-only probe results, kept only while this screen is alive.
+    val cloudTestScope = rememberCoroutineScope()
+    var cloudTestRunning by remember { mutableStateOf(false) }
+    var cloudTestingUrl by remember { mutableStateOf("") }
+    var cloudTestResults by remember {
+        mutableStateOf<Map<String, CloudSubscriptionFetcher.Result>>(emptyMap())
+    }
+    fun runCloudFetchTest(targets: List<CloudSubscriptionFetcher.Source>) {
+        if (cloudTestRunning) return
+        cloudTestRunning = true
+        cloudTestScope.launch {
+            try {
+                targets.forEach { source ->
+                    cloudTestingUrl = source.url
+                    val result = CloudSubscriptionFetcher.fetch(source)
+                    cloudTestResults = cloudTestResults + (source.url to result)
+                }
+            } finally {
+                cloudTestingUrl = ""
+                cloudTestRunning = false
+            }
+        }
+    }
     var homePage by rememberMmkvBool(AppConfig.PREF_HOME_PAGE, true)
 
     val isVpn = mode == VPN
@@ -263,6 +288,12 @@ fun SettingsScreen(
                         groupAllDisplay = it
                         SettingsChangeManager.makeSetupGroupTab()
                     }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_home_page),
+                    summary = stringResource(R.string.summary_pref_home_page),
+                    checked = homePage,
+                    onCheckedChange = { homePage = it }
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_dynamic_color),
@@ -521,11 +552,11 @@ fun SettingsScreen(
             }
 
             CollapsiblePreferenceGroupHeader(
-                title = stringResource(R.string.title_mux_settings),
-                expanded = muxSettingsExpanded,
-                onExpandedChange = { muxSettingsExpanded = it }
+                title = stringResource(R.string.title_core_tuning),
+                expanded = coreTuningExpanded,
+                onExpandedChange = { coreTuningExpanded = it }
             )
-            if (muxSettingsExpanded) {
+            if (coreTuningExpanded) {
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_mux_enabled),
                     summary = stringResource(R.string.summary_pref_mux_enabled),
@@ -554,14 +585,6 @@ fun SettingsScreen(
                     enabled = mux && muxXudpConcurrencyInt >= 0,
                     onSelected = { muxXudpQuic = it }
                 )
-            }
-
-            CollapsiblePreferenceGroupHeader(
-                title = stringResource(R.string.title_fragment_settings),
-                expanded = fragmentSettingsExpanded,
-                onExpandedChange = { fragmentSettingsExpanded = it }
-            )
-            if (fragmentSettingsExpanded) {
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_fragment_enabled),
                     checked = fragment,
@@ -594,14 +617,6 @@ fun SettingsScreen(
                     keyboardNumber = true,
                     onValueChanged = { fragmentMaxSplit = it }
                 )
-            }
-
-            CollapsiblePreferenceGroupHeader(
-                title = stringResource(R.string.title_observatory_settings),
-                expanded = observatorySettingsExpanded,
-                onExpandedChange = { observatorySettingsExpanded = it }
-            )
-            if (observatorySettingsExpanded) {
                 SettingsEditItem(
                     title = stringResource(R.string.title_pref_observatory_least_ping_interval),
                     value = observatoryLeastPingInterval,
@@ -660,6 +675,49 @@ fun SettingsScreen(
                     checked = builtinCloudEnabled,
                     onCheckedChange = { builtinCloudEnabled = it }
                 )
+                SettingsMenuItem(
+                    title = stringResource(
+                        if (cloudTestRunning) R.string.cloud_fetch_testing
+                        else R.string.action_cloud_fetch_test
+                    ),
+                    subtitle = stringResource(R.string.summary_pref_cloud_fetch_test),
+                    onClick = { runCloudFetchTest(CloudSubscriptionFetcher.sources) }
+                )
+                CloudSubscriptionFetcher.sources.forEach { source ->
+                    val result = cloudTestResults[source.url]
+                    val status = if (cloudTestingUrl == source.url) {
+                        stringResource(R.string.cloud_fetch_testing)
+                    } else if (result == null) {
+                        stringResource(R.string.cloud_fetch_idle)
+                    } else if (result.success) {
+                        stringResource(
+                            R.string.cloud_fetch_ok,
+                            result.linkCount,
+                            "${result.durationMs} ms",
+                            when (result.route) {
+                                CloudSubscriptionFetcher.Route.DIRECT ->
+                                    stringResource(R.string.cloud_fetch_route_direct)
+
+                                CloudSubscriptionFetcher.Route.MIRROR ->
+                                    stringResource(R.string.cloud_fetch_route_mirror)
+
+                                CloudSubscriptionFetcher.Route.PROXY ->
+                                    stringResource(R.string.cloud_fetch_route_proxy)
+
+                                CloudSubscriptionFetcher.Route.NONE -> ""
+                            }
+                        )
+                    } else if (result.failure == CloudSubscriptionFetcher.Failure.EMPTY) {
+                        stringResource(R.string.cloud_fetch_fail_empty)
+                    } else {
+                        stringResource(R.string.cloud_fetch_fail_network)
+                    }
+                    SettingsMenuItem(
+                        title = source.remarks,
+                        subtitle = status,
+                        onClick = { runCloudFetchTest(listOf(source)) }
+                    )
+                }
                 SettingsEditItem(
                     title = stringResource(R.string.title_pref_ip_api_url),
                     value = ipApiUrl,
@@ -668,24 +726,11 @@ fun SettingsScreen(
             }
 
             CollapsiblePreferenceGroupHeader(
-                title = stringResource(R.string.title_advanced),
-                expanded = advancedSettingsExpanded,
-                onExpandedChange = { advancedSettingsExpanded = it }
+                title = stringResource(R.string.title_test_subscription),
+                expanded = testSettingsExpanded,
+                onExpandedChange = { testSettingsExpanded = it }
             )
-            if (advancedSettingsExpanded) {
-                SettingsSwitchItem(
-                    title = stringResource(R.string.title_pref_is_booted),
-                    summary = stringResource(R.string.summary_pref_is_booted),
-                    checked = isBooted,
-                    onCheckedChange = { isBooted = it }
-                )
-                if (systemVpnSettingsAvailable) {
-                    SettingsMenuItem(
-                        title = stringResource(R.string.title_system_vpn_settings),
-                        subtitle = stringResource(R.string.summary_system_vpn_settings),
-                        onClick = onSystemVpnSettingsClicked
-                    )
-                }
+            if (testSettingsExpanded) {
                 SettingsEditItem(
                     title = stringResource(R.string.title_pref_delay_test_url),
                     value = delayTestUrl,
@@ -722,12 +767,6 @@ fun SettingsScreen(
                     onCheckedChange = { autoSwitchNode = it }
                 )
                 SettingsSwitchItem(
-                    title = stringResource(R.string.title_pref_home_page),
-                    summary = stringResource(R.string.summary_pref_home_page),
-                    checked = homePage,
-                    onCheckedChange = { homePage = it }
-                )
-                SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_background_sub_update),
                     summary = stringResource(R.string.summary_pref_background_sub_update),
                     checked = backgroundSubUpdate,
@@ -739,6 +778,27 @@ fun SettingsScreen(
                     checked = pauseOnConnect,
                     onCheckedChange = { pauseOnConnect = it }
                 )
+            }
+
+            CollapsiblePreferenceGroupHeader(
+                title = stringResource(R.string.title_advanced),
+                expanded = advancedSettingsExpanded,
+                onExpandedChange = { advancedSettingsExpanded = it }
+            )
+            if (advancedSettingsExpanded) {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_is_booted),
+                    summary = stringResource(R.string.summary_pref_is_booted),
+                    checked = isBooted,
+                    onCheckedChange = { isBooted = it }
+                )
+                if (systemVpnSettingsAvailable) {
+                    SettingsMenuItem(
+                        title = stringResource(R.string.title_system_vpn_settings),
+                        subtitle = stringResource(R.string.summary_system_vpn_settings),
+                        onClick = onSystemVpnSettingsClicked
+                    )
+                }
             }
 
             CollapsiblePreferenceGroupHeader(

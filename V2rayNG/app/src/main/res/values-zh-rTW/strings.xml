@@ -643,4 +643,17 @@
     <string name="home_cloud_not_selected">未選擇雲端</string>
     <string name="title_pref_pause_on_connect">啟用時暫停後台測速與更新</string>
     <string name="summary_pref_pause_on_connect">已連線節點時不再自動測速、自動拉取訂閱，減少後台耗電；手動測試與手動更新訂閱仍可使用。預設開啟。</string>
+    <string name="title_core_tuning">內核調優</string>
+    <string name="title_test_subscription">測試與訂閱</string>
+    <string name="title_pref_cloud_fetch_test">雲端拉取測試</string>
+    <string name="summary_pref_cloud_fetch_test">逐個測試內建雲端能否成功拉取，顯示節點數量、耗時與實際走的線路。只做測試，不會修改已儲存的節點。</string>
+    <string name="action_cloud_fetch_test">測試全部雲端</string>
+    <string name="cloud_fetch_idle">未測試</string>
+    <string name="cloud_fetch_testing">測試中…</string>
+    <string name="cloud_fetch_ok">成功：%1$d 個節點 · %2$s · %3$s</string>
+    <string name="cloud_fetch_fail_network">失敗：無法連線上游</string>
+    <string name="cloud_fetch_fail_empty">失敗：未解析到節點</string>
+    <string name="cloud_fetch_route_direct">直連</string>
+    <string name="cloud_fetch_route_mirror">鏡像</string>
+    <string name="cloud_fetch_route_proxy">本機代理</string>
 </resources>

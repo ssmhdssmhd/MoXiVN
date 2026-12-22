@@ -587,23 +587,15 @@ object AngConfigManager {
                     ""
                 }
             }
-            // GitHub raw files are frequently blocked in mainland China; retry through a mirror.
-            if (!notModified && configText.isEmpty() && url.startsWith("https://raw.githubusercontent.com/")) {
-                for (prefix in AppConfig.GITHUB_MIRRORS) {
-                    configText = try {
-                        HttpUtil.getUrlContentWithUserAgent(
-                            UrlContentRequest(
-                                url = prefix + url,
-                                userAgent = userAgent,
-                                requestHeaders = requestHeaders
-                            )
-                        )
-                    } catch (e: Exception) {
-                        LogUtil.e(AppConfig.TAG, "Update subscription: mirror failed", e)
-                        ""
-                    }
-                    if (configText.isNotEmpty()) break
-                }
+            // Direct download failed: retry through the GitHub mirrors, then the local proxy, so a
+            // single blocked route never fails an entire cloud.
+            if (!notModified && configText.isEmpty()) {
+                val fetched = CloudSubscriptionFetcher.fetchTextBlocking(url, includeDirect = false)
+                configText = fetched?.body.orEmpty()
+                LogUtil.i(
+                    AppConfig.TAG,
+                    "Update subscription fallback route=${fetched?.route} succeeded=${configText.isNotEmpty()}"
+                )
             }
             if (!notModified && configText.isEmpty()) {
                 it.subscription.lastUpdateSucceeded = false

@@ -57,6 +57,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,7 +70,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -556,19 +559,27 @@ class MainViewModel(
         if (subscriptions.isEmpty()) return
 
         withContext(ioDispatcher) {
-            subscriptions.forEach { cache ->
-                // Stop mid-way if the node gets enabled while the loop is running.
-                if (isBackgroundWorkPaused()) return@withContext
-                try {
-                    AngConfigManager.updateConfigViaSub(cache)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Exception) {
-                    LogUtil.e(
-                        AppConfig.TAG,
-                        "Failed to refresh subscription at startup: ${cache.guid}",
-                        error
-                    )
+            // Two parallel fetches roughly halve the startup wait without flooding the network.
+            val permits = Semaphore(STARTUP_REFRESH_PARALLELISM)
+            coroutineScope {
+                subscriptions.forEach { cache ->
+                    launch {
+                        permits.withPermit {
+                            // Stop mid-way if the node gets enabled while the refresh is running.
+                            if (isBackgroundWorkPaused()) return@withPermit
+                            try {
+                                AngConfigManager.updateConfigViaSub(cache)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                LogUtil.e(
+                                    AppConfig.TAG,
+                                    "Failed to refresh subscription at startup: ${cache.guid}",
+                                    error
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1665,6 +1676,7 @@ class MainViewModel(
         const val TEST_RESULT_FLUSH_INTERVAL_MS = 500L
         const val STARTUP_LATENCY_TEST_DELAY_MS = 1200L
         const val STARTUP_TEST_PARALLEL_GROUPS = 4
+        const val STARTUP_REFRESH_PARALLELISM = 2
 
         /** One refresh + latency pass per process; recreating the activity must not repeat it. */
         @Volatile

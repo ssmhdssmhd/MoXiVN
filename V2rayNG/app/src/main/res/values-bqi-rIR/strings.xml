@@ -645,4 +645,17 @@
     <string name="home_cloud_not_selected">No cloud selected</string>
     <string name="title_pref_pause_on_connect">Pause background work while connected</string>
     <string name="summary_pref_pause_on_connect">While a node is enabled, automatic latency tests and subscription refresh stop to save battery. Manual tests and updates still work. On by default.</string>
+    <string name="title_core_tuning">Core tuning</string>
+    <string name="title_test_subscription">Tests &amp; subscriptions</string>
+    <string name="title_pref_cloud_fetch_test">Cloud fetch test</string>
+    <string name="summary_pref_cloud_fetch_test">Fetch every built-in cloud once and show whether it succeeds, how many nodes it returns and which route worked. Testing only reads, it never changes saved nodes.</string>
+    <string name="action_cloud_fetch_test">Test all clouds</string>
+    <string name="cloud_fetch_idle">Not tested</string>
+    <string name="cloud_fetch_testing">Testing...</string>
+    <string name="cloud_fetch_ok">OK: %1$d nodes · %2$s · %3$s</string>
+    <string name="cloud_fetch_fail_network">Failed: upstream unreachable</string>
+    <string name="cloud_fetch_fail_empty">Failed: no nodes parsed</string>
+    <string name="cloud_fetch_route_direct">direct</string>
+    <string name="cloud_fetch_route_mirror">mirror</string>
+    <string name="cloud_fetch_route_proxy">local proxy</string>
 </resources>
