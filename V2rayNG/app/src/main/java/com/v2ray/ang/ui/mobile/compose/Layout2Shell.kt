@@ -65,7 +65,7 @@ object Layout2State {
 /** True while the card layout ("布局 2") is selected. */
 @Composable
 fun rememberLayout2(): Boolean =
-    Layout2State.style.collectAsStateWithLifecycle().value == AppConfig.LAYOUT_STYLE_CARD
+    Layout2State.style.collectAsState().value == AppConfig.LAYOUT_STYLE_CARD
 
 private data class Layout2TabSpec(
     @DrawableRes val iconRes: Int,
