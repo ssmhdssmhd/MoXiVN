@@ -675,4 +675,7 @@
     <string name="cloud_sync_all">مزامنة كل السحابات</string>
     <string name="title_default_group">الكل</string>
     <string name="badge_relay">توسيط</string>
+    <string name="title_pref_list_layout">List layout</string>
+    <string name="layout_style_1">Layout 1 (glass)</string>
+    <string name="layout_style_2">Layout 2 (card)</string>
 </resources>

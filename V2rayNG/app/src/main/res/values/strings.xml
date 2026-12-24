@@ -668,4 +668,7 @@
     <string name="cloud_sync_all">Sync All Clouds</string>
     <string name="title_default_group">All</string>
     <string name="badge_relay">Relay</string>
+    <string name="title_pref_list_layout">List layout</string>
+    <string name="layout_style_1">Layout 1 (glass)</string>
+    <string name="layout_style_2">Layout 2 (card)</string>
 </resources>

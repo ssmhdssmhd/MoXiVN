@@ -145,6 +145,7 @@ fun SettingsScreen(
     var speedEnabled by rememberMmkvBool(AppConfig.PREF_SPEED_ENABLED, true)
     var confirmRemove by rememberMmkvBool(AppConfig.PREF_CONFIRM_REMOVE, false)
     var doubleColumnDisplay by rememberMmkvBool(AppConfig.PREF_DOUBLE_COLUMN_DISPLAY, false)
+    var listLayout by rememberMmkvString(AppConfig.PREF_LIST_LAYOUT, "1")
     var groupAllDisplay by rememberMmkvBool(AppConfig.PREF_GROUP_ALL_DISPLAY, false)
     var language by remember {
         mutableStateOf(
@@ -222,6 +223,11 @@ fun SettingsScreen(
     }
 
     val languageEntries = stringArrayResource(R.array.language_select).toList()
+    val listLayoutEntries = listOf(
+        stringResource(R.string.layout_style_1),
+        stringResource(R.string.layout_style_2),
+    )
+    val listLayoutValues = listOf("1", "2")
     val languageValues = stringArrayResource(R.array.language_select_value).toList()
     val uiModeNightEntries = stringArrayResource(R.array.ui_mode_night).toList()
     val uiModeNightValues = stringArrayResource(R.array.ui_mode_night_value).toList()
@@ -322,6 +328,13 @@ fun SettingsScreen(
                         language = it
                         AppLocaleManager.setApplicationLanguage(it)
                     }
+                )
+                SettingsListItem(
+                    title = stringResource(R.string.title_pref_list_layout),
+                    entries = listLayoutEntries,
+                    values = listLayoutValues,
+                    selectedValue = listLayout,
+                    onSelected = { listLayout = it }
                 )
                 SettingsListItem(
                     title = stringResource(R.string.title_pref_ui_mode_night),

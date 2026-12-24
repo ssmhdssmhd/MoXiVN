@@ -665,4 +665,7 @@
     <string name="cloud_sync_all">同步全部云端</string>
     <string name="title_default_group">所有</string>
     <string name="badge_relay">中转</string>
+    <string name="title_pref_list_layout">列表布局</string>
+    <string name="layout_style_1">布局 1（玻璃）</string>
+    <string name="layout_style_2">布局 2（卡片）</string>
 </resources>
