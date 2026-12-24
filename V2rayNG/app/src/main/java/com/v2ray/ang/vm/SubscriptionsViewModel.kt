@@ -211,6 +211,21 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
         syncCloudSubscription(AppConfig.CLOUD_SUB_URL_11, AppConfig.CLOUD_SUB_REMARKS_11)
     }
 
+    /** Creates and syncs "云端 12", the nodes.zhuhai.uk node list. */
+    fun syncCloudSubscription12() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL_12, AppConfig.CLOUD_SUB_REMARKS_12)
+    }
+
+    /** Creates and syncs "云端 13", the nodesfree.github.io subscription. */
+    fun syncCloudSubscription13() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL_13, AppConfig.CLOUD_SUB_REMARKS_13)
+    }
+
+    /** Creates and syncs "云端 14", the newest clashgithub.com node post. */
+    fun syncCloudSubscription14() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL_14, AppConfig.CLOUD_SUB_REMARKS_14)
+    }
+
     private fun syncCloudSubscription(url: String, remarks: String) {
         if (!AppConfig.shouldShowCloudSubscription(
                 url,

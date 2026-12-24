@@ -659,4 +659,7 @@
     <string name="cloud_fetch_route_cdn">CDN（jsDelivr）</string>
     <string name="cloud_sync_10">雲端 10 同步</string>
     <string name="cloud_sync_11">雲端 11 同步</string>
+    <string name="cloud_sync_12">雲端 12 同步</string>
+    <string name="cloud_sync_13">雲端 13 同步</string>
+    <string name="cloud_sync_14">雲端 14 同步</string>
 </resources>

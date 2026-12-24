@@ -93,6 +93,9 @@ class SubSettingActivity : BaseComponentActivity() {
             onCloudSync9 = { viewModel.syncCloudSubscription9() },
             onCloudSync10 = { viewModel.syncCloudSubscription10() },
             onCloudSync11 = { viewModel.syncCloudSubscription11() },
+            onCloudSync12 = { viewModel.syncCloudSubscription12() },
+            onCloudSync13 = { viewModel.syncCloudSubscription13() },
+            onCloudSync14 = { viewModel.syncCloudSubscription14() },
             onSubUpdate = { subId -> viewModel.updateSubscriptionsOnly(subId) },
             onEditSub = { subId ->
                 startActivity(Intent(this, SubEditActivity::class.java).putExtra("subId", subId))
@@ -130,6 +133,9 @@ fun SubSettingScreen(
     onCloudSync9: () -> Unit,
     onCloudSync10: () -> Unit,
     onCloudSync11: () -> Unit,
+    onCloudSync12: () -> Unit,
+    onCloudSync13: () -> Unit,
+    onCloudSync14: () -> Unit,
     onSubUpdate: (String?) -> Unit,
     onEditSub: (String) -> Unit,
     onRemoveSub: (String) -> Unit,
@@ -255,6 +261,27 @@ fun SubSettingScreen(
                                     onClick = {
                                         showMenu = false
                                         onCloudSync11()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.cloud_sync_12)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onCloudSync12()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.cloud_sync_13)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onCloudSync13()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.cloud_sync_14)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onCloudSync14()
                                     }
                                 )
                             }

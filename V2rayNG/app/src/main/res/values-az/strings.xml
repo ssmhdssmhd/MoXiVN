@@ -663,4 +663,7 @@
     <string name="cloud_fetch_route_cdn">CDN (jsDelivr)</string>
     <string name="cloud_sync_10">Cloud 10 Sync</string>
     <string name="cloud_sync_11">Cloud 11 Sync</string>
+    <string name="cloud_sync_12">Cloud 12 Sync</string>
+    <string name="cloud_sync_13">Cloud 13 Sync</string>
+    <string name="cloud_sync_14">Cloud 14 Sync</string>
 </resources>

@@ -228,18 +228,29 @@ object AppConfig {
         "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/sub/sub_merge.txt"
     const val CLOUD_SUB_REMARKS_11 = "云端 11"
 
-    /** Free-node pages merged into "云端 11" as additional sources. */
-    val CLOUD_SUB_EXTRA_URLS_11 = listOf(
-        "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/nodes.txt",
+    /** nodes.zhuhai.uk node list, mirrored on GitHub; "云端 12". */
+    const val CLOUD_SUB_URL_12 =
+        "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/nodes.txt"
+    const val CLOUD_SUB_REMARKS_12 = "云端 12"
+    val CLOUD_SUB_EXTRA_URLS_12 = listOf(
         "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/extra_nodes.txt",
-        "https://nodesfree.github.io/v2raynode/v2ray.txt",
-        "https://clashgithub.com/",
     )
+
+    /** nodesfree.github.io subscription; "云端 13". The site serves this file empty right now. */
+    const val CLOUD_SUB_URL_13 = "https://nodesfree.github.io/v2raynode/v2ray.txt"
+    const val CLOUD_SUB_REMARKS_13 = "云端 13"
+
+    /**
+     * clashgithub.com publishes one node post per day; "云端 14". The index page carries no links,
+     * so the fetcher follows the newest dated post before extracting them.
+     */
+    const val CLOUD_SUB_URL_14 = "https://clashgithub.com/"
+    const val CLOUD_SUB_REMARKS_14 = "云端 14"
 
     /** Built-in clouds that aggregate several endpoints, keyed by their primary URL. */
     private val CLOUD_EXTRA_URLS: Map<String, List<String>> = mapOf(
         CLOUD_SUB_URL_10 to CLOUD_SUB_EXTRA_URLS_10,
-        CLOUD_SUB_URL_11 to CLOUD_SUB_EXTRA_URLS_11,
+        CLOUD_SUB_URL_12 to CLOUD_SUB_EXTRA_URLS_12,
     )
 
     /** Endpoints merged into [url] when it is the primary URL of a multi-source cloud. */
@@ -257,6 +268,9 @@ object AppConfig {
         CLOUD_SUB_URL_9,
         CLOUD_SUB_URL_10,
         CLOUD_SUB_URL_11,
+        CLOUD_SUB_URL_12,
+        CLOUD_SUB_URL_13,
+        CLOUD_SUB_URL_14,
     )
 
     fun isBuiltinCloudSubscriptionUrl(url: String): Boolean =

@@ -51,6 +51,9 @@ object CloudSubscriptionFetcher {
         Source(AppConfig.CLOUD_SUB_REMARKS_9, AppConfig.CLOUD_SUB_URL_9),
         Source(AppConfig.CLOUD_SUB_REMARKS_10, AppConfig.CLOUD_SUB_URL_10),
         Source(AppConfig.CLOUD_SUB_REMARKS_11, AppConfig.CLOUD_SUB_URL_11),
+        Source(AppConfig.CLOUD_SUB_REMARKS_12, AppConfig.CLOUD_SUB_URL_12),
+        Source(AppConfig.CLOUD_SUB_REMARKS_13, AppConfig.CLOUD_SUB_URL_13),
+        Source(AppConfig.CLOUD_SUB_REMARKS_14, AppConfig.CLOUD_SUB_URL_14),
     )
 
     private data class Outcome(val fetched: Fetched?, val responded: Boolean)
@@ -121,15 +124,27 @@ object CloudSubscriptionFetcher {
      * @param primaryBody the downloaded body of [primaryUrl].
      * @return newline separated share links, or [primaryBody] when the cloud has a single source.
      */
+    /**
+     * Joins the endpoints of a cloud into one share-link document.
+     *
+     * The primary body is already downloaded by the caller; the extra endpoints are fetched with
+     * the same route fallback chain. Every body is normalised to plain share links, so an HTML
+     * index page and a base64 subscription reach the parser in the same shape.
+     *
+     * @param primaryUrl the primary URL whose body is [primaryBody].
+     * @param primaryBody the downloaded body of [primaryUrl].
+     * @return newline separated share links, or [primaryBody] when nothing could be normalised.
+     */
     fun mergeExtraSources(
         primaryUrl: String,
         primaryBody: String,
         timeoutMs: Int = 8000
     ): String {
         val extras = AppConfig.cloudSubscriptionExtraUrls(primaryUrl)
-        if (extras.isEmpty()) return primaryBody
+        val primaryText = normalizeLinks(primaryBody)
+        if (extras.isEmpty()) return primaryText.ifEmpty { primaryBody }
         val parts = mutableListOf<String>()
-        normalizeLinks(primaryBody).takeIf { it.isNotEmpty() }?.let(parts::add)
+        primaryText.takeIf { it.isNotEmpty() }?.let(parts::add)
         extras.forEach { extra ->
             val body = fetchAnyBlocking(extra, timeoutMs) ?: return@forEach
             normalizeLinks(body).takeIf { it.isNotEmpty() }?.let(parts::add)
