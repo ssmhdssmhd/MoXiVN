@@ -662,4 +662,5 @@
     <string name="cloud_fetch_route_proxy">local proxy</string>
     <string name="cloud_fetch_route_cdn">CDN (jsDelivr)</string>
     <string name="cloud_sync_10">Cloud 10 Sync</string>
+    <string name="cloud_sync_11">Cloud 11 Sync</string>
 </resources>

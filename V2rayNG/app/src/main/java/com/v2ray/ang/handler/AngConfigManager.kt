@@ -603,6 +603,15 @@ object AngConfigManager {
                     "Update subscription fallback route=${fetched?.route} succeeded=${configText.isNotEmpty()}"
                 )
             }
+            // Still nothing: a merged cloud can refresh itself from its remaining sources, which
+            // include GitHub-hosted mirrors of a host that the local network cannot reach.
+            if (!notModified && configText.isEmpty()) {
+                configText = CloudSubscriptionFetcher.mergeExtraSources(url, "")
+                LogUtil.i(
+                    AppConfig.TAG,
+                    "Update subscription merged fallback succeeded=${configText.isNotEmpty()}"
+                )
+            }
             if (!notModified && configText.isEmpty()) {
                 it.subscription.lastUpdateSucceeded = false
                 it.subscription.lastUpdateDurationMs = System.currentTimeMillis() - startedAt

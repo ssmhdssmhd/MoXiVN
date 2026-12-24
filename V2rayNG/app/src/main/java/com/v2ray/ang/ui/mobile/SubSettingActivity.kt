@@ -92,6 +92,7 @@ class SubSettingActivity : BaseComponentActivity() {
             onCloudSync8 = { viewModel.syncCloudSubscription8() },
             onCloudSync9 = { viewModel.syncCloudSubscription9() },
             onCloudSync10 = { viewModel.syncCloudSubscription10() },
+            onCloudSync11 = { viewModel.syncCloudSubscription11() },
             onSubUpdate = { subId -> viewModel.updateSubscriptionsOnly(subId) },
             onEditSub = { subId ->
                 startActivity(Intent(this, SubEditActivity::class.java).putExtra("subId", subId))
@@ -128,6 +129,7 @@ fun SubSettingScreen(
     onCloudSync8: () -> Unit,
     onCloudSync9: () -> Unit,
     onCloudSync10: () -> Unit,
+    onCloudSync11: () -> Unit,
     onSubUpdate: (String?) -> Unit,
     onEditSub: (String) -> Unit,
     onRemoveSub: (String) -> Unit,
@@ -246,6 +248,13 @@ fun SubSettingScreen(
                                     onClick = {
                                         showMenu = false
                                         onCloudSync10()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.cloud_sync_11)) },
+                                    onClick = {
+                                        showMenu = false
+                                        onCloudSync11()
                                     }
                                 )
                             }

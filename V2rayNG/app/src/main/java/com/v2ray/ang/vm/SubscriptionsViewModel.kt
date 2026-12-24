@@ -206,6 +206,11 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
         syncCloudSubscription(AppConfig.CLOUD_SUB_URL_10, AppConfig.CLOUD_SUB_REMARKS_10)
     }
 
+    /** Creates and syncs "云端 11", the large aggregator merged with the free-node pages. */
+    fun syncCloudSubscription11() {
+        syncCloudSubscription(AppConfig.CLOUD_SUB_URL_11, AppConfig.CLOUD_SUB_REMARKS_11)
+    }
+
     private fun syncCloudSubscription(url: String, remarks: String) {
         if (!AppConfig.shouldShowCloudSubscription(
                 url,

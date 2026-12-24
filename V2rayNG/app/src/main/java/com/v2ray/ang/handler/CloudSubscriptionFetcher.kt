@@ -50,6 +50,7 @@ object CloudSubscriptionFetcher {
         Source(AppConfig.CLOUD_SUB_REMARKS_8, AppConfig.CLOUD_SUB_URL_8),
         Source(AppConfig.CLOUD_SUB_REMARKS_9, AppConfig.CLOUD_SUB_URL_9),
         Source(AppConfig.CLOUD_SUB_REMARKS_10, AppConfig.CLOUD_SUB_URL_10),
+        Source(AppConfig.CLOUD_SUB_REMARKS_11, AppConfig.CLOUD_SUB_URL_11),
     )
 
     private data class Outcome(val fetched: Fetched?, val responded: Boolean)
@@ -130,13 +131,7 @@ object CloudSubscriptionFetcher {
         val parts = mutableListOf<String>()
         normalizeLinks(primaryBody).takeIf { it.isNotEmpty() }?.let(parts::add)
         extras.forEach { extra ->
-            val body = try {
-                fetchTextBlocking(extra, timeoutMs)?.body
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                null
-            } ?: return@forEach
+            val body = fetchAnyBlocking(extra, timeoutMs) ?: return@forEach
             normalizeLinks(body).takeIf { it.isNotEmpty() }?.let(parts::add)
         }
         if (parts.isEmpty()) return primaryBody
@@ -151,7 +146,8 @@ object CloudSubscriptionFetcher {
     /** Converts a plain or base64 subscription body into newline separated share links. */
     private fun normalizeLinks(body: String): String {
         val trimmed = body.trimStart()
-        if (trimmed.startsWith("{") || trimmed.startsWith("<")) return ""
+        if (trimmed.startsWith("{")) return ""
+        if (trimmed.startsWith("<")) return extractHtmlLinks(body)
         val decoded = Utils.decode(body)
         if (decoded != body && LINK_REGEX.containsMatchIn(decoded)) return decoded
         if (LINK_REGEX.containsMatchIn(body)) return body
@@ -160,10 +156,39 @@ object CloudSubscriptionFetcher {
         return if (compact != body && LINK_REGEX.containsMatchIn(compact)) compact else ""
     }
 
+    /**
+     * Pulls share links out of an HTML page. Node posts embed the links directly, so the newest
+     * dated post is followed once when the landing page itself carries none.
+     */
+    private fun extractHtmlLinks(body: String): String {
+        val direct = HTML_LINK_REGEX.findAll(body).map { it.value }.joinToString("\n")
+        if (direct.isNotEmpty()) return direct
+        val newest = DATED_POST_REGEX.findAll(body)
+            .maxByOrNull { it.groupValues[1] }
+            ?.value
+            ?: return ""
+        val post = fetchAnyBlocking(newest, 8000) ?: return ""
+        LogUtil.i(AppConfig.TAG, "Cloud merge: followed newest post $newest")
+        return HTML_LINK_REGEX.findAll(post).map { it.value }.joinToString("\n")
+    }
+
+    /**
+     * Blocking fetch that accepts any non-empty body. Index pages carry no share links themselves,
+     * so link validation is deferred to [normalizeLinks].
+     */
+    private fun fetchAnyBlocking(url: String, timeoutMs: Int): String? = try {
+        fetchOutcome(url, timeoutMs, requireLinks = false).fetched?.body
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        null
+    }
+
     private fun fetchOutcome(
         url: String,
         timeoutMs: Int = 8000,
-        includeDirect: Boolean = true
+        includeDirect: Boolean = true,
+        requireLinks: Boolean = true
     ): Outcome {
         var responded = false
 
@@ -177,7 +202,7 @@ object CloudSubscriptionFetcher {
             val body = request(candidate, timeout, httpPort) ?: return null
             responded = true
             // A 200 page without share links is an error page, not a usable subscription.
-            if (countLinks(body) <= 0) return null
+            if (requireLinks && countLinks(body) <= 0) return null
             return Fetched(body, route, detail)
         }
 
@@ -232,13 +257,23 @@ object CloudSubscriptionFetcher {
     private val LINK_REGEX =
         Regex("(?:ss|ssr|vmess|vless|trojan|hysteria2?|hy2|tuic|anytls)://")
 
+    /** Whole share links inside an HTML page, where the markup terminates them. */
+    private val HTML_LINK_REGEX =
+        Regex("""(?:ss|ssr|vmess|vless|trojan|hysteria2?|hy2|tuic|anytls)://[^\s"'<>\\]+""")
+
+    /** Dated post links such as `clashnode-20261224.html`, used to open the newest node post. */
+    private val DATED_POST_REGEX = Regex("""https?://[^\s"'<>]*?-(\d{8})\.html""")
+
     /** Counts share links in a plain, base64 or AutoScrape JSON body. */
     private fun countLinks(body: String): Int {
         val trimmed = body.trimStart()
         if (trimmed.startsWith("{")) {
             return Regex("\"link\"\\s*:").findAll(body).count()
         }
-        if (trimmed.startsWith("<")) return 0
+        // Node posts on the free-node sites embed the links in HTML.
+        if (trimmed.startsWith("<")) {
+            return HTML_LINK_REGEX.findAll(body).count()
+        }
         val decoded = Utils.decode(body)
         if (decoded != body && LINK_REGEX.containsMatchIn(decoded)) {
             return LINK_REGEX.findAll(decoded).count()

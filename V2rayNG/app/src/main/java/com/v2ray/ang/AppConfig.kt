@@ -209,19 +209,37 @@ object AppConfig {
     const val CLOUD_SUB_URL_10 = "https://proxypool.link/sip002/sub"
     const val CLOUD_SUB_REMARKS_10 = "云端 10"
 
-    /** Extra per-protocol endpoints merged into the primary URL above. */
+    /**
+     * Extra endpoints merged into the primary URL above. The GitHub list is the same pool published
+     * on a mainland-reachable route, so a blocked proxypool.link still refreshes the cloud.
+     */
     val CLOUD_SUB_EXTRA_URLS_10 = listOf(
         "https://proxypool.link/vmess/sub",
         "https://proxypool.link/trojan/sub",
+        CLOUD_SUB_URL_10_LEGACY,
     )
 
-    /** Previous cloud 10 source, kept only so existing subscriptions can be repointed. */
+    /** Previous cloud 10 source, kept as the GitHub fallback and for the subscription migration. */
     const val CLOUD_SUB_URL_10_LEGACY =
         "https://raw.githubusercontent.com/snakem982/proxypool/main/source/v2ray-2.txt"
+
+    /** Large mixed-protocol aggregator refreshed every few hours; "云端 11". */
+    const val CLOUD_SUB_URL_11 =
+        "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/sub/sub_merge.txt"
+    const val CLOUD_SUB_REMARKS_11 = "云端 11"
+
+    /** Free-node pages merged into "云端 11" as additional sources. */
+    val CLOUD_SUB_EXTRA_URLS_11 = listOf(
+        "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/nodes.txt",
+        "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/extra_nodes.txt",
+        "https://nodesfree.github.io/v2raynode/v2ray.txt",
+        "https://clashgithub.com/",
+    )
 
     /** Built-in clouds that aggregate several endpoints, keyed by their primary URL. */
     private val CLOUD_EXTRA_URLS: Map<String, List<String>> = mapOf(
         CLOUD_SUB_URL_10 to CLOUD_SUB_EXTRA_URLS_10,
+        CLOUD_SUB_URL_11 to CLOUD_SUB_EXTRA_URLS_11,
     )
 
     /** Endpoints merged into [url] when it is the primary URL of a multi-source cloud. */
@@ -238,6 +256,7 @@ object AppConfig {
         CLOUD_SUB_URL_8,
         CLOUD_SUB_URL_9,
         CLOUD_SUB_URL_10,
+        CLOUD_SUB_URL_11,
     )
 
     fun isBuiltinCloudSubscriptionUrl(url: String): Boolean =
