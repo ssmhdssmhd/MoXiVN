@@ -48,6 +48,7 @@ object CloudSubscriptionFetcher {
         Source(AppConfig.CLOUD_SUB_REMARKS_7, AppConfig.CLOUD_SUB_URL_7),
         Source(AppConfig.CLOUD_SUB_REMARKS_8, AppConfig.CLOUD_SUB_URL_8),
         Source(AppConfig.CLOUD_SUB_REMARKS_9, AppConfig.CLOUD_SUB_URL_9),
+        Source(AppConfig.CLOUD_SUB_REMARKS_10, AppConfig.CLOUD_SUB_URL_10),
     )
 
     private data class Outcome(val fetched: Fetched?, val responded: Boolean)

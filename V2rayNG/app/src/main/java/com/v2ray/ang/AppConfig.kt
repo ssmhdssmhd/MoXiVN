@@ -200,6 +200,11 @@ object AppConfig {
     const val CLOUD_SUB_URL_9 =
         "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/normal/patterniha-Free-Configs.txt"
     const val CLOUD_SUB_REMARKS_9 = "云端 9"
+
+    /** Base64 v2ray list from the proxypool node-pool project, refreshed several times a day. */
+    const val CLOUD_SUB_URL_10 =
+        "https://raw.githubusercontent.com/snakem982/proxypool/main/source/v2ray-2.txt"
+    const val CLOUD_SUB_REMARKS_10 = "云端 10"
     val BUILTIN_CLOUD_SUBSCRIPTION_URLS = setOf(
         CLOUD_SUB_URL,
         CLOUD_SUB_URL_2,
@@ -210,6 +215,7 @@ object AppConfig {
         CLOUD_SUB_URL_7,
         CLOUD_SUB_URL_8,
         CLOUD_SUB_URL_9,
+        CLOUD_SUB_URL_10,
     )
 
     fun isBuiltinCloudSubscriptionUrl(url: String): Boolean =

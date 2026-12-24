@@ -657,4 +657,5 @@
     <string name="cloud_fetch_route_mirror">鏡像</string>
     <string name="cloud_fetch_route_proxy">本機代理</string>
     <string name="cloud_fetch_route_cdn">CDN（jsDelivr）</string>
+    <string name="cloud_sync_10">雲端 10 同步</string>
 </resources>
