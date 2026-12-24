@@ -462,33 +462,57 @@ private fun ServerListItem(
             }
             .clickable { actions.select(row.guid) }
     ) {
-        // A jewel-toned spine, one accent per server, so the list glows with varied colours.
-        Box(
-            Modifier
-                .width(10.dp)
-                .fillMaxHeight(),
-            contentAlignment = Alignment.Center
-        ) {
+        if (cardLayout) {
+            // Layout 2: a rounded protocol tile, matching the card style of the reference app.
             Box(
                 Modifier
-                    .width(if (isSelected) 4.dp else 3.dp)
-                    .fillMaxHeight(if (isSelected) 0.62f else 0.42f)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                accent.copy(alpha = if (isSelected) 1f else 0.45f),
-                                accent.copy(alpha = if (isSelected) 0.35f else 0.10f)
+                    .padding(start = 12.dp, top = 12.dp, bottom = 12.dp)
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(accent.copy(alpha = if (isSelected) 0.34f else 0.20f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    row.typeDescription.take(2).uppercase().ifBlank { "·" },
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = accent
+                )
+            }
+        } else {
+            // A jewel-toned spine, one accent per server, so the list glows with varied colours.
+            Box(
+                Modifier
+                    .width(10.dp)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier
+                        .width(if (isSelected) 4.dp else 3.dp)
+                        .fillMaxHeight(if (isSelected) 0.62f else 0.42f)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    accent.copy(alpha = if (isSelected) 1f else 0.45f),
+                                    accent.copy(alpha = if (isSelected) 0.35f else 0.10f)
+                                )
                             )
                         )
-                    )
-            )
+                )
+            }
         }
 
         Column(
             Modifier
                 .weight(1f)
-                .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+                .padding(
+                    start = if (cardLayout) 12.dp else 8.dp,
+                    end = 12.dp,
+                    top = 8.dp,
+                    bottom = 8.dp
+                )
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(row.remarks, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph), maxLines = 2, overflow = TextOverflow.Ellipsis)
