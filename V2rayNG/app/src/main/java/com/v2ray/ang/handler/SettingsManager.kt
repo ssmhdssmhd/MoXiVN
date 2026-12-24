@@ -4,8 +4,10 @@ import android.content.Context
 import android.content.res.AssetManager
 import android.os.Build
 import android.text.TextUtils
+import com.v2ray.ang.AngApplication
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.ANG_PACKAGE
+import com.v2ray.ang.R
 import com.v2ray.ang.AppConfig.DEFAULT_SUBSCRIPTION_ID
 import com.v2ray.ang.AppConfig.GEOIP_PRIVATE
 import com.v2ray.ang.AppConfig.GEOSITE_PRIVATE
@@ -43,24 +45,40 @@ object SettingsManager {
         migrateHysteria2PinSHA256()
         migrateProxyChainProfileList()
         migrateCloudSubscriptionUrls()
+        migrateDefaultGroupName(context)
         seedBuiltinCloudsOnFirstRun()
     }
 
+    /** Gives the fallback group the localized name instead of the stored English "Default". */
+    private fun migrateDefaultGroupName(context: Context) {
+        val item = MmkvManager.decodeSubscription(DEFAULT_SUBSCRIPTION_ID) ?: return
+        if (item.remarks != LEGACY_DEFAULT_GROUP_NAME) {
+            return
+        }
+        item.remarks = context.getString(R.string.title_default_group)
+        MmkvManager.encodeSubscription(DEFAULT_SUBSCRIPTION_ID, item)
+    }
+
     /**
-     * Creates every built-in cloud on a fresh install, so the first launch already has the cloud
-     * subscriptions to download instead of an empty list. A list that already holds subscriptions
-     * belongs to the user and is left untouched.
+     * Creates every missing built-in cloud, so a fresh install and an install that only holds the
+     * fallback group both open with the clouds they expect. Existing subscriptions are untouched.
      */
     private fun seedBuiltinCloudsOnFirstRun() {
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_CLOUD_FIRST_RUN_SEEDED, false)) {
             return
         }
         MmkvManager.encodeSettings(AppConfig.PREF_CLOUD_FIRST_RUN_SEEDED, true)
-        if (MmkvManager.decodeSubscriptions().isNotEmpty()) {
+
+        val existingUrls = MmkvManager.decodeSubscriptions().map { it.subscription.url }.toSet()
+        val missing = CloudSubscriptionFetcher.sources.filter { it.url !in existingUrls }
+        if (missing.isEmpty()) {
             return
         }
 
-        CloudSubscriptionFetcher.sources.forEach { source ->
+        // The clouds stay hidden while the built-in switch is off, and seeding them for nothing
+        // would look like a failed first run.
+        MmkvManager.encodeSettings(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, true)
+        missing.forEach { source ->
             MmkvManager.encodeSubscription(
                 "",
                 SubscriptionItem(
@@ -71,10 +89,7 @@ object SettingsManager {
                 )
             )
         }
-        // The clouds are hidden while the built-in switch is off, and seeding them for nothing
-        // would look like a failed first run.
-        MmkvManager.encodeSettings(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, true)
-        LogUtil.i(AppConfig.TAG, "Seeded ${CloudSubscriptionFetcher.sources.size} built-in clouds")
+        LogUtil.i(AppConfig.TAG, "Seeded ${missing.size} built-in clouds")
     }
 
     /**
@@ -280,10 +295,13 @@ object SettingsManager {
         }
 
         val defaultSub = SubscriptionItem(
-            remarks = "Default",
+            remarks = AngApplication.application.getString(R.string.title_default_group),
         )
         encodeSubscription(DEFAULT_SUBSCRIPTION_ID, defaultSub)
     }
+
+    /** Name this app used for the fallback group before it became localized. */
+    private const val LEGACY_DEFAULT_GROUP_NAME = "Default"
 
     /**
      * Get the SOCKS port.

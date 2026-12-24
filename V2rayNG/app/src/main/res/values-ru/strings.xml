@@ -669,4 +669,5 @@
     <string name="cloud_sync_13">Cloud 13 Sync</string>
     <string name="cloud_sync_14">Cloud 14 Sync</string>
     <string name="cloud_sync_all">Синхронизировать все облака</string>
+    <string name="title_default_group">Все</string>
 </resources>

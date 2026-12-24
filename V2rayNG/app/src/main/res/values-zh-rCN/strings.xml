@@ -663,4 +663,5 @@
     <string name="cloud_sync_13">云端 13 同步</string>
     <string name="cloud_sync_14">云端 14 同步</string>
     <string name="cloud_sync_all">同步全部云端</string>
+    <string name="title_default_group">所有</string>
 </resources>

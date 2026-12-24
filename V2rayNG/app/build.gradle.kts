@@ -18,8 +18,8 @@ android {
         applicationId = "com.moxi.vn"
         minSdk = 24
         targetSdk = 37
-        versionCode = 10125
-        versionName = "1.1.25"
+        versionCode = 10126
+        versionName = "1.1.26"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
