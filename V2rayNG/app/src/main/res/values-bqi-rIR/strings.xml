@@ -357,6 +357,9 @@
     <string name="title_del_invalid_config">پاک کردن کانفیگا نا موئتبر بونکۊ سکویی</string>
     <string name="title_export_all">و در کشیڌن کانفیگا من کلیپ بورد</string>
     <string name="title_sub_setting">اشتراکا</string>
+    <string name="layout2_tab_connection">Connect</string>
+    <string name="layout2_tab_subscription">Subscriptions</string>
+    <string name="layout2_tab_settings">Settings</string>
     <string name="action_add_subscription">ٱووردن اشتراک</string>
     <string name="action_share">همرسانی</string>
     <string name="action_update_subscriptions">ورۊ کردن اشتراکا</string>

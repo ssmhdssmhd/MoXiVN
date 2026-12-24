@@ -355,6 +355,9 @@
     <string name="title_del_invalid_config">Excluir configurações inválidas</string>
     <string name="title_export_all">Exportar configurações para a área de transferência</string>
     <string name="title_sub_setting">Assinaturas</string>
+    <string name="layout2_tab_connection">Connect</string>
+    <string name="layout2_tab_subscription">Subscriptions</string>
+    <string name="layout2_tab_settings">Settings</string>
     <string name="action_add_subscription">Adicionar assinatura</string>
     <string name="action_share">Compartilhar</string>
     <string name="action_update_subscriptions">Atualizar assinaturas</string>

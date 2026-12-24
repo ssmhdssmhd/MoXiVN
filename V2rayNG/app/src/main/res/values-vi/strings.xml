@@ -357,6 +357,9 @@
     <string name="title_del_invalid_config">Xoá cấu hình lỗi</string>
     <string name="title_export_all">Xuất cấu hình vào bảng tạm</string>
     <string name="title_sub_setting">Gói đăng ký</string>
+    <string name="layout2_tab_connection">Connect</string>
+    <string name="layout2_tab_subscription">Subscriptions</string>
+    <string name="layout2_tab_settings">Settings</string>
     <string name="action_add_subscription">Thêm gói đăng ký</string>
     <string name="action_share">Chia sẻ</string>
     <string name="action_update_subscriptions">Cập nhật các gói đăng ký</string>

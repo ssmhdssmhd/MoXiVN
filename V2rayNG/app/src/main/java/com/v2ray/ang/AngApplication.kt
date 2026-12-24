@@ -9,6 +9,7 @@ import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionUpdater
+import com.v2ray.ang.ui.mobile.compose.Layout2State
 import com.v2ray.ang.ui.mobile.compose.ThemeManager
 import com.v2ray.ang.util.LogUtil
 
@@ -46,6 +47,12 @@ class AngApplication : Application() {
 
         // Ensure critical preference defaults are present in MMKV early
         SettingsManager.initApp(this)
+
+        // Load the selected UI layout once, so every screen follows it from the first frame.
+        Layout2State.init(
+            MmkvManager.decodeSettingsString(AppConfig.PREF_LIST_LAYOUT, AppConfig.LAYOUT_STYLE_GLASS)
+                ?: AppConfig.LAYOUT_STYLE_GLASS
+        )
 
         // Drop periodic subscription workers left by earlier versions unless the user re-enables
         // background updates; they wake the device and re-download every subscription on a timer.

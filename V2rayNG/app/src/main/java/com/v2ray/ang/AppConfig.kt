@@ -58,6 +58,8 @@ object AppConfig {
 
     /** Node list style: "1" is the glass list, "2" is the flat card list. */
     const val PREF_LIST_LAYOUT = "pref_list_layout"
+    const val LAYOUT_STYLE_GLASS = "1"
+    const val LAYOUT_STYLE_CARD = "2"
 
     const val PREF_GROUP_ALL_DISPLAY = "pref_group_all_display"
     const val PREF_LANGUAGE = "pref_language"

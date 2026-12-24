@@ -357,6 +357,9 @@
     <string name="title_del_invalid_config">刪除無效設定</string>
     <string name="title_export_all">將設定匯出至剪貼簿</string>
     <string name="title_sub_setting">訂閱分組</string>
+    <string name="layout2_tab_connection">開關</string>
+    <string name="layout2_tab_subscription">訂閱</string>
+    <string name="layout2_tab_settings">設定</string>
     <string name="action_add_subscription">新增訂閱</string>
     <string name="action_share">分享</string>
     <string name="action_update_subscriptions">更新訂閱</string>

@@ -357,6 +357,9 @@
     <string name="title_del_invalid_config">Delete invalid configs</string>
     <string name="title_export_all">Export configs to clipboard</string>
     <string name="title_sub_setting">Subscriptions</string>
+    <string name="layout2_tab_connection">Connect</string>
+    <string name="layout2_tab_subscription">Subscriptions</string>
+    <string name="layout2_tab_settings">Settings</string>
     <string name="action_add_subscription">Add subscription</string>
     <string name="action_share">Share</string>
     <string name="action_update_subscriptions">Update subscriptions</string>

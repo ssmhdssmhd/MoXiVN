@@ -1,19 +1,25 @@
 package com.v2ray.ang.ui.mobile
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -42,6 +51,10 @@ import com.v2ray.ang.root.RootManager
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.CollapsiblePreferenceGroupHeader
+import com.v2ray.ang.ui.mobile.compose.Layout2BottomNav
+import com.v2ray.ang.ui.mobile.compose.Layout2PageTitle
+import com.v2ray.ang.ui.mobile.compose.Layout2State
+import com.v2ray.ang.ui.mobile.compose.Layout2Tab
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
 import com.v2ray.ang.ui.mobile.compose.SettingsEditItem
 import com.v2ray.ang.ui.mobile.compose.SettingsListItem
@@ -49,6 +62,7 @@ import com.v2ray.ang.ui.mobile.compose.SettingsMenuItem
 import com.v2ray.ang.ui.mobile.compose.SettingsSwitchItem
 import com.v2ray.ang.ui.mobile.compose.ThemeManager
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
+import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.vm.SettingsViewModel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -145,7 +159,7 @@ fun SettingsScreen(
     var speedEnabled by rememberMmkvBool(AppConfig.PREF_SPEED_ENABLED, true)
     var confirmRemove by rememberMmkvBool(AppConfig.PREF_CONFIRM_REMOVE, false)
     var doubleColumnDisplay by rememberMmkvBool(AppConfig.PREF_DOUBLE_COLUMN_DISPLAY, false)
-    var listLayout by rememberMmkvString(AppConfig.PREF_LIST_LAYOUT, "1")
+    val listLayout by Layout2State.style.collectAsState()
     var groupAllDisplay by rememberMmkvBool(AppConfig.PREF_GROUP_ALL_DISPLAY, false)
     var language by remember {
         mutableStateOf(
@@ -227,7 +241,7 @@ fun SettingsScreen(
         stringResource(R.string.layout_style_1),
         stringResource(R.string.layout_style_2),
     )
-    val listLayoutValues = listOf("1", "2")
+    val listLayoutValues = listOf(AppConfig.LAYOUT_STYLE_GLASS, AppConfig.LAYOUT_STYLE_CARD)
     val languageValues = stringArrayResource(R.array.language_select_value).toList()
     val uiModeNightEntries = stringArrayResource(R.array.ui_mode_night).toList()
     val uiModeNightValues = stringArrayResource(R.array.ui_mode_night_value).toList()
@@ -250,14 +264,57 @@ fun SettingsScreen(
     val modeEntries = stringArrayResource(R.array.mode_entries).toList()
     val modeValues = stringArrayResource(R.array.mode_value).toList()
 
+    // "Layout 2" swaps the top app bar for the large page header and adds the pill navigation. It
+    // follows the same MMKV-backed state as the layout setting, so picking it applies at once.
+    val isLayout2 = listLayout == AppConfig.LAYOUT_STYLE_CARD
+    val context = LocalContext.current
+
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            AppTopBar(
-                title = stringResource(R.string.title_settings),
-                onBackClick = onBackClick,
-                isLoading = isLoading
-            )
+            if (isLayout2) {
+                Row(
+                    modifier = Modifier.statusBarsPadding(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            painterResource(R.drawable.ic_arrow_back_24dp),
+                            contentDescription = stringResource(R.string.acc_back)
+                        )
+                    }
+                    Layout2PageTitle(
+                        title = stringResource(R.string.title_settings),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            } else {
+                AppTopBar(
+                    title = stringResource(R.string.title_settings),
+                    onBackClick = onBackClick,
+                    isLoading = isLoading
+                )
+            }
+        },
+        bottomBar = {
+            if (isLayout2) {
+                Layout2BottomNav(
+                    current = Layout2Tab.SETTINGS,
+                    onSelect = { tab ->
+                        when (tab) {
+                            Layout2Tab.CONNECTION -> context.startActivity(
+                                Intent(context, MainActivity::class.java)
+                                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            )
+                            Layout2Tab.SUBSCRIPTION -> context.startActivity(
+                                Intent(context, SubSettingActivity::class.java)
+                                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            )
+                            Layout2Tab.SETTINGS -> Unit
+                        }
+                    }
+                )
+            }
         }
     ) { innerPadding ->
         Column(
@@ -334,7 +391,10 @@ fun SettingsScreen(
                     entries = listLayoutEntries,
                     values = listLayoutValues,
                     selectedValue = listLayout,
-                    onSelected = { listLayout = it }
+                    onSelected = {
+                        MmkvManager.encodeSettings(AppConfig.PREF_LIST_LAYOUT, it)
+                        Layout2State.update(it)
+                    }
                 )
                 SettingsListItem(
                     title = stringResource(R.string.title_pref_ui_mode_night),
@@ -873,7 +933,8 @@ fun SettingsScreen(
             }
 
             Spacer(modifier = Modifier.height(24.dp))
-            NavigationBarsSpacer()
+            // The pill navigation of layout 2 already reserves the navigation bar space.
+            if (!isLayout2) NavigationBarsSpacer()
         }
     }
 }

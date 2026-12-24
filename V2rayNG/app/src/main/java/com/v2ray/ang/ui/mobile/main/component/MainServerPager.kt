@@ -68,6 +68,7 @@ import com.v2ray.ang.ui.mobile.compose.colorConfigType
 import com.v2ray.ang.ui.mobile.compose.colorPing
 import com.v2ray.ang.ui.mobile.compose.colorPingRed
 import com.v2ray.ang.ui.mobile.compose.liquidGlass
+import com.v2ray.ang.ui.mobile.compose.rememberLayout2
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.vm.MainViewModel
@@ -424,7 +425,7 @@ private fun ServerListItem(
     }
     val accent = LuxeTokens.accentFor(row.guid)
     // "布局 2" keeps the same content but draws a flat card instead of the glass one.
-    val cardLayout = MmkvManager.rememberMmkvString(AppConfig.PREF_LIST_LAYOUT, "1").value == "2"
+    val cardLayout = rememberLayout2()
     val shape = RoundedCornerShape(20.dp)
     val containerModifier = if (cardLayout) {
         Modifier

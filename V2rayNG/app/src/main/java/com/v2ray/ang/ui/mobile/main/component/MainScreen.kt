@@ -5,18 +5,30 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateBottomPadding
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateTopPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
@@ -37,18 +49,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.ui.mobile.compose.AppDivider
 import com.v2ray.ang.ui.mobile.compose.GlassBackground
+import com.v2ray.ang.ui.mobile.compose.Layout2BottomNav
+import com.v2ray.ang.ui.mobile.compose.rememberLayout2
+import com.v2ray.ang.ui.mobile.compose.Layout2PageTitle
+import com.v2ray.ang.ui.mobile.compose.Layout2Tab
 import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
 import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
+import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -70,6 +91,9 @@ fun MainScreen(
     val confirmRemove = uiState.confirmRemove
     val shareQRCodeBitmap = uiState.shareQRCodeBitmap
 
+    // "Layout 2" turns this screen into the shell's connection tab: a large page header plus the
+    // pill navigation pinned to the bottom.
+    val isLayout2 = rememberLayout2()
     val isDarkTheme = LocalDarkTheme.current
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -101,6 +125,22 @@ fun MainScreen(
         }
     }
 
+    // Shared by the layout 1 top bar and the layout 2 overflow menu, so both keep every action.
+    val onMoreMenuAction: (MainMoreMenuAction) -> Unit = { action ->
+        when (action) {
+            MainMoreMenuAction.RestartService -> onAction(MainAction.RestartService)
+            MainMoreMenuAction.DeleteAll -> showDelAllConfirm = true
+            MainMoreMenuAction.DeleteDuplicate -> showDelDuplicateConfirm = true
+            MainMoreMenuAction.DeleteInvalid -> showDelInvalidConfirm = true
+            MainMoreMenuAction.ExportAll -> onAction(MainAction.ExportAll)
+            MainMoreMenuAction.LocateSelected -> onAction(MainAction.LocateSelectedServer)
+            MainMoreMenuAction.TestLatency -> onAction(MainAction.TestRealAllServers)
+            MainMoreMenuAction.TestSpeed -> onAction(MainAction.TestSpeed)
+            MainMoreMenuAction.UpdateSubscriptions -> onAction(MainAction.UpdateSubscriptions)
+            MainMoreMenuAction.UpdateSubscriptionsMore -> showSubscriptionUpdateDialog = true
+        }
+    }
+
     val pagerState = rememberPagerState(
         initialPage = 0,
         pageCount = { groups.size.coerceAtLeast(1) }
@@ -118,6 +158,8 @@ fun MainScreen(
     val latestGroups by rememberUpdatedState(groups)
     // Height of the floating connection bar, so the server lists can scroll clear of it.
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }
+    // Height of the layout 2 pill navigation, so the connection bar can be lifted above it.
+    var layout2NavHeightPx by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }
@@ -189,7 +231,8 @@ fun MainScreen(
                 containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onBackground,
                 topBar = {
-                MainTopBar(
+                // Layout 2 renders its own page title at the top of the content column.
+                if (!isLayout2) MainTopBar(
                     isLoading = isLoading,
                     showSearch = showSearch,
                     searchQuery = searchQuery,
@@ -201,26 +244,24 @@ fun MainScreen(
                     onSearchToggle = { show: Boolean -> showSearch = show },
                     onMenuClick = { scope.launch { drawerState.open() } },
                     onAction = onAction,
-                    onMoreMenuAction = { action ->
-                        when (action) {
-                            MainMoreMenuAction.RestartService -> onAction(MainAction.RestartService)
-                            MainMoreMenuAction.DeleteAll -> showDelAllConfirm = true
-                            MainMoreMenuAction.DeleteDuplicate -> showDelDuplicateConfirm = true
-                            MainMoreMenuAction.DeleteInvalid -> showDelInvalidConfirm = true
-                            MainMoreMenuAction.ExportAll -> onAction(MainAction.ExportAll)
-                            MainMoreMenuAction.LocateSelected -> onAction(MainAction.LocateSelectedServer)
-                            MainMoreMenuAction.TestLatency -> onAction(MainAction.TestRealAllServers)
-                            MainMoreMenuAction.TestSpeed -> onAction(MainAction.TestSpeed)
-                            MainMoreMenuAction.UpdateSubscriptions -> onAction(MainAction.UpdateSubscriptions)
-                            MainMoreMenuAction.UpdateSubscriptionsMore -> showSubscriptionUpdateDialog = true
-                        }
-                    }
+                    onMoreMenuAction = onMoreMenuAction
                 )
                 },
                 floatingActionButton = {},
             ) { innerPadding ->
             val layoutDirection = LocalLayoutDirection.current
-            val bottomBarHeight = with(LocalDensity.current) { bottomBarHeightPx.toDp() }
+            val density = LocalDensity.current
+            // Includes the room kept free for the layout 2 pill navigation, so the lists stay clear
+            // of the connection bar and the navigation alike.
+            val bottomBarHeight = with(density) { bottomBarHeightPx.toDp() }
+            val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            // The connection bar already reserves its own navigation-bar inset; removing that from the
+            // pill height keeps an even gap between the two in every inset mode.
+            val connectionBarBottomPadding = if (isLayout2) {
+                (with(density) { layout2NavHeightPx.toDp() } - navigationBarInset).coerceAtLeast(0.dp)
+            } else {
+                0.dp
+            }
 
             Box(Modifier.fillMaxSize()) {
                 if (groups.isNotEmpty()) {
@@ -234,6 +275,39 @@ fun MainScreen(
                                 end = innerPadding.calculateEndPadding(layoutDirection)
                             )
                     ) {
+                        if (isLayout2) {
+                            Layout2PageTitle(
+                                title = stringResource(R.string.app_name),
+                                actions = {
+                                    IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_menu_24dp),
+                                            contentDescription = stringResource(R.string.acc_open_menu)
+                                        )
+                                    }
+                                    IconButton(onClick = { showSearch = true }) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_search_24dp),
+                                            contentDescription = stringResource(R.string.acc_search)
+                                        )
+                                    }
+                                    Layout2OverflowMenu(
+                                        onAction = onAction,
+                                        onMoreMenuAction = onMoreMenuAction
+                                    )
+                                }
+                            )
+                            if (showSearch) {
+                                Layout2SearchField(
+                                    query = searchQuery,
+                                    onQueryChange = { onAction(MainAction.Search(it)) },
+                                    onClose = {
+                                        onAction(MainAction.Search(""))
+                                        showSearch = false
+                                    }
+                                )
+                            }
+                        }
                         if (groups.size > 1 && searchQuery.isBlank()) {
                             GroupTabBar(
                                 groups = groups,
@@ -407,6 +481,24 @@ fun MainScreen(
                         }
                     }
                 }
+                if (isLayout2) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .onSizeChanged { layout2NavHeightPx = it.height }
+                    ) {
+                        Layout2BottomNav(
+                            current = Layout2Tab.CONNECTION,
+                            onSelect = { tab ->
+                                when (tab) {
+                                    Layout2Tab.CONNECTION -> Unit
+                                    Layout2Tab.SUBSCRIPTION -> onNavigate(MainDestination.Subscriptions)
+                                    Layout2Tab.SETTINGS -> onNavigate(MainDestination.Settings)
+                                }
+                            }
+                        )
+                    }
+                }
                 MainBottomBar(
                     displayText = displayText,
                     isRunning = isRunning,
@@ -415,9 +507,86 @@ fun MainScreen(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .onSizeChanged { bottomBarHeightPx = it.height }
+                        .padding(bottom = connectionBarBottomPadding)
                 )
             }
         }
+        }
+    }
+}
+
+/**
+ * Search entry of the layout 2 header. The default top bar holds the search field, so the same
+ * query state is bound to this field instead.
+ */
+@Composable
+private fun Layout2SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClose: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 8.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.menu_item_search)) },
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(onClick = onClose) {
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_back_24dp),
+                contentDescription = stringResource(R.string.acc_back)
+            )
+        }
+    }
+}
+
+/**
+ * Overflow menu of the layout 2 header: the import actions and the more-menu actions of the default
+ * top bar, so none of them is lost when that bar is replaced by the page title.
+ */
+@Composable
+private fun Layout2OverflowMenu(
+    onAction: (MainAction) -> Unit,
+    onMoreMenuAction: (MainMoreMenuAction) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val scrollState = rememberScrollState()
+    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val maxMenuHeight = LocalConfiguration.current.screenHeightDp.dp - statusBarHeight - navBarHeight - 20.dp
+
+    Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                painter = painterResource(R.drawable.ic_more_vert_24dp),
+                contentDescription = stringResource(R.string.acc_more)
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            scrollState = scrollState,
+            containerColor = MaterialTheme.colorScheme.surface,
+            modifier = Modifier
+                .heightIn(max = maxMenuHeight)
+                .verticalScrollbar(scrollState)
+        ) {
+            ImportMenuContent { action ->
+                expanded = false
+                onAction(action)
+            }
+            AppDivider()
+            MoreMenuContent { action ->
+                expanded = false
+                onMoreMenuAction(action)
+            }
         }
     }
 }
