@@ -536,32 +536,38 @@ object AngConfigManager {
             var etag = it.subscription.etag
             var lastModified = it.subscription.lastModified
 
+            // A merged cloud also pulls extra endpoints that the primary ETag does not cover, so it
+            // always downloads the full body instead of trusting a 304.
+            val mergedCloud = AppConfig.cloudSubscriptionExtraUrls(url).isNotEmpty()
+
             // Ask the panel whether the stored copy is still current before downloading it again.
-            try {
-                val httpPort = SettingsManager.getHttpPort()
-                val conditional = HttpUtil.getUrlContentIfChanged(
-                    UrlContentRequest(
-                        url = url,
-                        userAgent = userAgent,
-                        requestHeaders = requestHeaders,
-                        timeout = 15000,
-                        httpPort = httpPort,
-                        proxyUsername = proxyUsername,
-                        proxyPassword = proxyPassword
-                    ),
-                    etag = it.subscription.etag,
-                    lastModified = it.subscription.lastModified,
-                    onResponseHeaders = captureUsageInfo
-                )
-                if (conditional == null) {
-                    notModified = true
-                } else {
-                    configText = conditional.body
-                    etag = conditional.etag
-                    lastModified = conditional.lastModified
+            if (!mergedCloud) {
+                try {
+                    val httpPort = SettingsManager.getHttpPort()
+                    val conditional = HttpUtil.getUrlContentIfChanged(
+                        UrlContentRequest(
+                            url = url,
+                            userAgent = userAgent,
+                            requestHeaders = requestHeaders,
+                            timeout = 15000,
+                            httpPort = httpPort,
+                            proxyUsername = proxyUsername,
+                            proxyPassword = proxyPassword
+                        ),
+                        etag = it.subscription.etag,
+                        lastModified = it.subscription.lastModified,
+                        onResponseHeaders = captureUsageInfo
+                    )
+                    if (conditional == null) {
+                        notModified = true
+                    } else {
+                        configText = conditional.body
+                        etag = conditional.etag
+                        lastModified = conditional.lastModified
+                    }
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
                 }
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
             }
             if (notModified && MmkvManager.decodeServerList(it.guid).isEmpty()) {
                 // Nothing cached to keep, so the 304 is useless and a full download is required.
@@ -620,7 +626,8 @@ object AngConfigManager {
                 return SubscriptionUpdateResult(configCount = existingCount, successCount = 1)
             }
 
-            val count = parseConfigViaSub(extractShareLinks(configText) ?: configText, it.guid, false)
+            val sourceText = CloudSubscriptionFetcher.mergeExtraSources(url, configText)
+            val count = parseConfigViaSub(extractShareLinks(sourceText) ?: sourceText, it.guid, false)
             if (count > 0) {
                 it.subscription.lastUpdated = System.currentTimeMillis()
                 // Replaced on every successful update so the box disappears if the panel stops sending the headers.

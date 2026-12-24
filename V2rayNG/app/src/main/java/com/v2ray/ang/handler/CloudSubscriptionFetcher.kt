@@ -3,6 +3,7 @@ package com.v2ray.ang.handler
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.UrlContentRequest
 import com.v2ray.ang.util.HttpUtil
+import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +74,7 @@ object CloudSubscriptionFetcher {
                     route = Route.NONE,
                     failure = if (outcome.responded) Failure.EMPTY else Failure.NETWORK
                 )
-            val linkCount = countLinks(fetched.body)
+            val linkCount = countLinks(fetched.body) + countExtraLinks(source.url, timeoutMs)
             Result(
                 source = source,
                 success = linkCount > 0,
@@ -95,6 +96,69 @@ object CloudSubscriptionFetcher {
         timeoutMs: Int = 8000,
         includeDirect: Boolean = true
     ): Fetched? = fetchOutcome(url, timeoutMs, includeDirect).fetched
+
+    /** Node count of the extra endpoints that make up a multi-source cloud. */
+    private fun countExtraLinks(primaryUrl: String, timeoutMs: Int): Int =
+        AppConfig.cloudSubscriptionExtraUrls(primaryUrl).sumOf { extra ->
+            try {
+                countLinks(fetchOutcome(extra, timeoutMs).fetched?.body.orEmpty())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                0
+            }
+        }
+
+    /**
+     * Joins the endpoints of a multi-source cloud into one share-link document.
+     *
+     * The primary body is already downloaded by the caller; the extra endpoints are fetched with
+     * the same route fallback chain. Every body is normalised to plain share links so the parser
+     * receives a single document instead of several base64 blobs.
+     *
+     * @param primaryUrl the primary URL whose body is [primaryBody].
+     * @param primaryBody the downloaded body of [primaryUrl].
+     * @return newline separated share links, or [primaryBody] when the cloud has a single source.
+     */
+    fun mergeExtraSources(
+        primaryUrl: String,
+        primaryBody: String,
+        timeoutMs: Int = 8000
+    ): String {
+        val extras = AppConfig.cloudSubscriptionExtraUrls(primaryUrl)
+        if (extras.isEmpty()) return primaryBody
+        val parts = mutableListOf<String>()
+        normalizeLinks(primaryBody).takeIf { it.isNotEmpty() }?.let(parts::add)
+        extras.forEach { extra ->
+            val body = try {
+                fetchTextBlocking(extra, timeoutMs)?.body
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                null
+            } ?: return@forEach
+            normalizeLinks(body).takeIf { it.isNotEmpty() }?.let(parts::add)
+        }
+        if (parts.isEmpty()) return primaryBody
+        LogUtil.i(
+            AppConfig.TAG,
+            "Cloud merge: ${parts.size}/${extras.size + 1} sources, " +
+                    "${parts.sumOf { LINK_REGEX.findAll(it).count() }} links"
+        )
+        return parts.joinToString("\n")
+    }
+
+    /** Converts a plain or base64 subscription body into newline separated share links. */
+    private fun normalizeLinks(body: String): String {
+        val trimmed = body.trimStart()
+        if (trimmed.startsWith("{") || trimmed.startsWith("<")) return ""
+        val decoded = Utils.decode(body)
+        if (decoded != body && LINK_REGEX.containsMatchIn(decoded)) return decoded
+        if (LINK_REGEX.containsMatchIn(body)) return body
+        // Base64 blobs pasted with line breaks only decode after the whitespace is removed.
+        val compact = Utils.decode(body.filterNot { it.isWhitespace() })
+        return if (compact != body && LINK_REGEX.containsMatchIn(compact)) compact else ""
+    }
 
     private fun fetchOutcome(
         url: String,

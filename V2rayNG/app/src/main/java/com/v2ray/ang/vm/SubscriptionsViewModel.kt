@@ -201,7 +201,7 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
         syncCloudSubscription(AppConfig.CLOUD_SUB_URL_9, AppConfig.CLOUD_SUB_REMARKS_9)
     }
 
-    /** Creates and syncs "云端 10", the base64 list from the proxypool node pool. */
+    /** Creates and syncs "云端 10", the merged proxypool node-pool subscriptions. */
     fun syncCloudSubscription10() {
         syncCloudSubscription(AppConfig.CLOUD_SUB_URL_10, AppConfig.CLOUD_SUB_REMARKS_10)
     }

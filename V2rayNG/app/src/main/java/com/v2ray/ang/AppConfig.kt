@@ -201,10 +201,32 @@ object AppConfig {
         "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/normal/patterniha-Free-Configs.txt"
     const val CLOUD_SUB_REMARKS_9 = "云端 9"
 
-    /** Base64 v2ray list from the proxypool node-pool project, refreshed several times a day. */
-    const val CLOUD_SUB_URL_10 =
-        "https://raw.githubusercontent.com/snakem982/proxypool/main/source/v2ray-2.txt"
+    /**
+     * proxypool node pool. The site only publishes per-protocol subscriptions, so "云端 10" uses
+     * the SIP002 (ss) endpoint as its primary URL and merges the remaining protocols listed in
+     * [CLOUD_SUB_EXTRA_URLS_10] on every update.
+     */
+    const val CLOUD_SUB_URL_10 = "https://proxypool.link/sip002/sub"
     const val CLOUD_SUB_REMARKS_10 = "云端 10"
+
+    /** Extra per-protocol endpoints merged into the primary URL above. */
+    val CLOUD_SUB_EXTRA_URLS_10 = listOf(
+        "https://proxypool.link/vmess/sub",
+        "https://proxypool.link/trojan/sub",
+    )
+
+    /** Previous cloud 10 source, kept only so existing subscriptions can be repointed. */
+    const val CLOUD_SUB_URL_10_LEGACY =
+        "https://raw.githubusercontent.com/snakem982/proxypool/main/source/v2ray-2.txt"
+
+    /** Built-in clouds that aggregate several endpoints, keyed by their primary URL. */
+    private val CLOUD_EXTRA_URLS: Map<String, List<String>> = mapOf(
+        CLOUD_SUB_URL_10 to CLOUD_SUB_EXTRA_URLS_10,
+    )
+
+    /** Endpoints merged into [url] when it is the primary URL of a multi-source cloud. */
+    fun cloudSubscriptionExtraUrls(url: String): List<String> = CLOUD_EXTRA_URLS[url].orEmpty()
+
     val BUILTIN_CLOUD_SUBSCRIPTION_URLS = setOf(
         CLOUD_SUB_URL,
         CLOUD_SUB_URL_2,
