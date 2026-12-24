@@ -104,6 +104,10 @@ object AppConfig {
     const val HOME_GROUP_ID = "__home__"
     const val PREF_REAL_PING_CONCURRENCY = "pref_real_ping_concurrency"
     const val PREF_ENABLE_BUILTIN_CLOUD = "pref_enable_builtin_cloud"
+
+    /** Set once every built-in cloud has been seeded on a fresh install. */
+    const val PREF_CLOUD_FIRST_RUN_SEEDED = "pref_cloud_first_run_seeded"
+
     const val PREF_CLOUD_COUNTRY = "pref_cloud_country"
     const val PREF_PROTOCOL_FILTER = "pref_protocol_filter"
 

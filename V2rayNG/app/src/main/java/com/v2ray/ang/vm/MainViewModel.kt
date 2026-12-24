@@ -19,6 +19,7 @@ import com.v2ray.ang.dto.ConnectionTestResult
 import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.LocateTarget
 import com.v2ray.ang.dto.RealPingResult
+import com.v2ray.ang.dto.SubscriptionUpdateMessage
 import com.v2ray.ang.dto.TestServiceMessage
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.ServerAffiliationInfo
@@ -37,6 +38,7 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.ServerProtocolFilter
 import com.v2ray.ang.handler.ServerSpeedTester
 import com.v2ray.ang.handler.ServerTestOrder
+import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionUpdater
 import com.v2ray.ang.helper.MessageHelper
@@ -242,6 +244,39 @@ class MainViewModel(
         registerServiceReceiver()
         collectServiceEvents()
         setupGroupTab()
+        scheduleFirstRunCloudSync()
+    }
+
+    /**
+     * Downloads the clouds of a fresh install, so the first launch opens with nodes instead of an
+     * empty list. Runs through the subscription service, which also applies the post-update test and
+     * sort settings the user configured. Retried on the next launch while every cloud is still empty,
+     * because the very first attempt can happen before the network is ready.
+     */
+    private fun scheduleFirstRunCloudSync() {
+        viewModelScope.launch {
+            delay(FIRST_RUN_CLOUD_SYNC_DELAY_MS)
+            if (isBackgroundWorkPaused()) return@launch
+            val subIds = withContext(ioDispatcher) {
+                if (!MmkvManager.decodeSettingsBool(AppConfig.PREF_CLOUD_FIRST_RUN_SEEDED, false)) {
+                    return@withContext emptyList<String>()
+                }
+                val cloudIds = MmkvManager.decodeSubscriptions()
+                    .filter { AppConfig.isBuiltinCloudSubscriptionUrl(it.subscription.url) }
+                if (cloudIds.isEmpty() ||
+                    cloudIds.any { MmkvManager.decodeServerList(it.guid).isNotEmpty() }
+                ) {
+                    return@withContext emptyList<String>()
+                }
+                cloudIds.map { it.guid }
+            }
+            if (subIds.isEmpty()) return@launch
+            SettingsChangeManager.makeSetupGroupTab()
+            MessageHelper.sendMsg2SubscriptionService(
+                app,
+                SubscriptionUpdateMessage(AppConfig.MSG_SUB_UPDATE_START, true, subIds)
+            )
+        }
     }
 
     private fun collectServiceEvents() {
@@ -1675,6 +1710,7 @@ class MainViewModel(
         const val SEARCH_QUERY_KEY = "main_search_query"
         const val TEST_RESULT_FLUSH_INTERVAL_MS = 500L
         const val STARTUP_LATENCY_TEST_DELAY_MS = 1200L
+        const val FIRST_RUN_CLOUD_SYNC_DELAY_MS = 2000L
         const val STARTUP_TEST_PARALLEL_GROUPS = 4
         const val STARTUP_REFRESH_PARALLELISM = 2
 

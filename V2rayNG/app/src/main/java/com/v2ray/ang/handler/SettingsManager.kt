@@ -43,6 +43,38 @@ object SettingsManager {
         migrateHysteria2PinSHA256()
         migrateProxyChainProfileList()
         migrateCloudSubscriptionUrls()
+        seedBuiltinCloudsOnFirstRun()
+    }
+
+    /**
+     * Creates every built-in cloud on a fresh install, so the first launch already has the cloud
+     * subscriptions to download instead of an empty list. A list that already holds subscriptions
+     * belongs to the user and is left untouched.
+     */
+    private fun seedBuiltinCloudsOnFirstRun() {
+        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_CLOUD_FIRST_RUN_SEEDED, false)) {
+            return
+        }
+        MmkvManager.encodeSettings(AppConfig.PREF_CLOUD_FIRST_RUN_SEEDED, true)
+        if (MmkvManager.decodeSubscriptions().isNotEmpty()) {
+            return
+        }
+
+        CloudSubscriptionFetcher.sources.forEach { source ->
+            MmkvManager.encodeSubscription(
+                "",
+                SubscriptionItem(
+                    remarks = source.remarks,
+                    url = source.url,
+                    autoUpdate = true,
+                    updateInterval = 360,
+                )
+            )
+        }
+        // The clouds are hidden while the built-in switch is off, and seeding them for nothing
+        // would look like a failed first run.
+        MmkvManager.encodeSettings(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, true)
+        LogUtil.i(AppConfig.TAG, "Seeded ${CloudSubscriptionFetcher.sources.size} built-in clouds")
     }
 
     /**
