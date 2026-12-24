@@ -666,4 +666,5 @@
     <string name="cloud_sync_14">Cloud 14 Sync</string>
     <string name="cloud_sync_all">همگام‌سازی همه ابرها</string>
     <string name="title_default_group">همه</string>
+    <string name="badge_relay">رله</string>
 </resources>

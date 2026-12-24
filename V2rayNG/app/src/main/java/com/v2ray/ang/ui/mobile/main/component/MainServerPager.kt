@@ -88,6 +88,10 @@ internal data class ServerRowUiModel(
     val testDelayMillis: Long,
     val testSpeedBytesPerSecond: Long = 0L,
     val subscriptionBadge: String,
+    /** Full subscription name, shown only in the aggregated "all" group to tell the clouds apart. */
+    val sourceLabel: String = "",
+    /** The subscription is only reachable through the local proxy, so this node is relayed. */
+    val relayRequired: Boolean = false,
 )
 
 internal data class ServerGroupUiState(
@@ -113,6 +117,7 @@ internal data class ServerGroupUiState(
 internal fun buildServerRowUiModel(
     server: ServersCache,
     subscriptionRemarks: String,
+    relayRequired: Boolean = false,
 ): ServerRowUiModel {
     val profile = server.profile
     return ServerRowUiModel(
@@ -125,6 +130,8 @@ internal fun buildServerRowUiModel(
         testDelayMillis = server.testDelayMillis,
         testSpeedBytesPerSecond = server.testSpeedBytesPerSecond,
         subscriptionBadge = subscriptionRemarks.firstOrNull()?.toString().orEmpty(),
+        sourceLabel = subscriptionRemarks,
+        relayRequired = relayRequired,
     )
 }
 
@@ -497,7 +504,34 @@ private fun ServerListItem(
             }
             Spacer(modifier = Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (row.subscriptionBadge.isNotBlank()) {
+                if (row.sourceLabel.isNotBlank()) {
+                    Text(
+                        row.sourceLabel,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    if (row.relayRequired) {
+                        Text(
+                            stringResource(R.string.badge_relay),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f))
+                                .padding(horizontal = 5.dp, vertical = 1.dp),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
+                } else if (row.subscriptionBadge.isNotBlank()) {
                     Box(
                         Modifier
                             .size(24.dp)

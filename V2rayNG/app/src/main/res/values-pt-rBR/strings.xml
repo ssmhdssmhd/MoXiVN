@@ -665,4 +665,5 @@
     <string name="cloud_sync_14">Cloud 14 Sync</string>
     <string name="cloud_sync_all">Sincronizar todas as nuvens</string>
     <string name="title_default_group">Todos</string>
+    <string name="badge_relay">Relé</string>
 </resources>

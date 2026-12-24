@@ -19,6 +19,8 @@ data class SubscriptionItem(
     var lastUpdateSucceeded: Boolean = false,
     var lastUpdateConfigCount: Int = 0,
     var lastUpdateDurationMs: Long = 0,
+    /** True when the last download only succeeded through the local proxy, i.e. this cloud relays. */
+    var relayRequired: Boolean = false,
     /** Cache validators from the last successful download, used for conditional requests. */
     var etag: String? = null,
     var lastModified: String? = null,

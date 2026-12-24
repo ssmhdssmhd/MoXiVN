@@ -674,4 +674,5 @@
     <string name="cloud_sync_14">Cloud 14 Sync</string>
     <string name="cloud_sync_all">مزامنة كل السحابات</string>
     <string name="title_default_group">الكل</string>
+    <string name="badge_relay">توسيط</string>
 </resources>

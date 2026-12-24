@@ -533,6 +533,9 @@ object AngConfigManager {
 
             var configText = ""
             var notModified = false
+            // Set when the host is only reachable through the local proxy, which marks the cloud as
+            // relayed in the node list.
+            var relayRequired = false
             var etag = it.subscription.etag
             var lastModified = it.subscription.lastModified
 
@@ -598,6 +601,7 @@ object AngConfigManager {
             if (!notModified && configText.isEmpty()) {
                 val fetched = CloudSubscriptionFetcher.fetchTextBlocking(url, includeDirect = false)
                 configText = fetched?.body.orEmpty()
+                relayRequired = fetched?.route == CloudSubscriptionFetcher.Route.PROXY
                 LogUtil.i(
                     AppConfig.TAG,
                     "Update subscription fallback route=${fetched?.route} succeeded=${configText.isNotEmpty()}"
@@ -639,6 +643,7 @@ object AngConfigManager {
             val count = parseConfigViaSub(extractShareLinks(sourceText) ?: sourceText, it.guid, false)
             if (count > 0) {
                 it.subscription.lastUpdated = System.currentTimeMillis()
+                it.subscription.relayRequired = relayRequired
                 // Replaced on every successful update so the box disappears if the panel stops sending the headers.
                 it.subscription.usageInfo = usageInfo
                 it.subscription.etag = etag

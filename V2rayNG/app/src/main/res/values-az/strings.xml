@@ -668,4 +668,5 @@
     <string name="cloud_sync_14">Cloud 14 Sync</string>
     <string name="cloud_sync_all">Bütün buludları sinxronlaşdır</string>
     <string name="title_default_group">Hamısı</string>
+    <string name="badge_relay">Ötürmə</string>
 </resources>

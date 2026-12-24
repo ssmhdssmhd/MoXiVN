@@ -667,4 +667,5 @@
     <string name="cloud_sync_14">Cloud 14 Sync</string>
     <string name="cloud_sync_all">Sync All Clouds</string>
     <string name="title_default_group">All</string>
+    <string name="badge_relay">Relay</string>
 </resources>

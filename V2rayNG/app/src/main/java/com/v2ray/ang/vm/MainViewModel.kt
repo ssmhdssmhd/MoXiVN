@@ -712,21 +712,22 @@ class MainViewModel(
     }
 
     private fun buildServerRows(groupId: String, servers: List<ServersCache>): List<ServerRowUiModel> {
-        val subscriptionRemarks = if (groupId.isEmpty()) {
+        // Only the aggregated group mixes clouds, so only there does each row name its own cloud.
+        val subscriptions = if (groupId.isEmpty()) {
             servers.asSequence()
                 .map { it.profile.subscriptionId }
                 .filter { it.isNotEmpty() }
                 .distinct()
-                .associateWith { subscriptionId ->
-                    decodeSubscription(subscriptionId)?.remarks.orEmpty()
-                }
+                .associateWith { subscriptionId -> MmkvManager.decodeSubscription(subscriptionId) }
         } else {
             emptyMap()
         }
         return servers.map { server ->
+            val item = subscriptions[server.profile.subscriptionId]
             buildServerRowUiModel(
                 server = server,
-                subscriptionRemarks = subscriptionRemarks[server.profile.subscriptionId].orEmpty()
+                subscriptionRemarks = item?.remarks.orEmpty(),
+                relayRequired = item?.relayRequired == true
             )
         }
     }
