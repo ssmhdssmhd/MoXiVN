@@ -8,13 +8,16 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
+import com.v2ray.ang.dto.SubscriptionUpdateMessage
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.extension.moveItem
+import com.v2ray.ang.handler.CloudSubscriptionFetcher
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionUpdater
+import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.QRCodeDecoder
 import com.v2ray.ang.util.Utils
@@ -224,6 +227,43 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
     /** Creates and syncs "云端 14", the newest clashgithub.com node post. */
     fun syncCloudSubscription14() {
         syncCloudSubscription(AppConfig.CLOUD_SUB_URL_14, AppConfig.CLOUD_SUB_REMARKS_14)
+    }
+
+    /**
+     * One tap for a fresh install: creates every built-in cloud that is missing and downloads all of
+     * them through the subscription service, which shows the progress in a notification and applies
+     * the post-update test and sort settings.
+     */
+    fun syncAllCloudSubscriptions() {
+        MmkvManager.encodeSettings(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, true)
+        val existingUrls = MmkvManager.decodeSubscriptions().map { it.subscription.url }.toSet()
+        CloudSubscriptionFetcher.sources
+            .filter { it.url !in existingUrls }
+            .forEach { source ->
+                MmkvManager.encodeSubscription(
+                    "",
+                    SubscriptionItem(
+                        remarks = source.remarks,
+                        url = source.url,
+                        autoUpdate = true,
+                        updateInterval = 360,
+                    )
+                )
+            }
+        reload()
+
+        val subIds = MmkvManager.decodeSubscriptions()
+            .filter { AppConfig.isBuiltinCloudSubscriptionUrl(it.subscription.url) }
+            .map { it.guid }
+        if (subIds.isEmpty()) {
+            toastError(R.string.toast_failure)
+            return
+        }
+        SettingsChangeManager.makeSetupGroupTab()
+        MessageHelper.sendMsg2SubscriptionService(
+            app,
+            SubscriptionUpdateMessage(AppConfig.MSG_SUB_UPDATE_START, true, subIds)
+        )
     }
 
     private fun syncCloudSubscription(url: String, remarks: String) {

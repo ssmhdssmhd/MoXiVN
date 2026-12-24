@@ -664,4 +664,5 @@
     <string name="cloud_sync_12">Cloud 12 Sync</string>
     <string name="cloud_sync_13">Cloud 13 Sync</string>
     <string name="cloud_sync_14">Cloud 14 Sync</string>
+    <string name="cloud_sync_all">همگام‌سازی همه ابرها</string>
 </resources>
