@@ -236,9 +236,17 @@ object AppConfig {
         "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/extra_nodes.txt",
     )
 
-    /** nodesfree.github.io subscription; "云端 13". The site serves this file empty right now. */
-    const val CLOUD_SUB_URL_13 = "https://nodesfree.github.io/v2raynode/v2ray.txt"
+    /** Hourly refreshed open-proxy list; "云端 13". */
+    const val CLOUD_SUB_URL_13 =
+        "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt"
     const val CLOUD_SUB_REMARKS_13 = "云端 13"
+
+    /**
+     * nodesfree.github.io advertises this subscription but serves it as an empty file, so it is kept
+     * as a standby source; its nodes merge in automatically once the site publishes content again.
+     */
+    const val CLOUD_SUB_URL_13_STANDBY = "https://nodesfree.github.io/v2raynode/v2ray.txt"
+    val CLOUD_SUB_EXTRA_URLS_13 = listOf(CLOUD_SUB_URL_13_STANDBY)
 
     /**
      * clashgithub.com publishes one node post per day; "云端 14". The index page carries no links,
@@ -251,6 +259,7 @@ object AppConfig {
     private val CLOUD_EXTRA_URLS: Map<String, List<String>> = mapOf(
         CLOUD_SUB_URL_10 to CLOUD_SUB_EXTRA_URLS_10,
         CLOUD_SUB_URL_12 to CLOUD_SUB_EXTRA_URLS_12,
+        CLOUD_SUB_URL_13 to CLOUD_SUB_EXTRA_URLS_13,
     )
 
     /** Endpoints merged into [url] when it is the primary URL of a multi-source cloud. */

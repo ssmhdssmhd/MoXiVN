@@ -529,25 +529,31 @@ object SettingsManager {
     }
 
     /**
-     * Repoints the built-in "云端 10" subscription from the old GitHub list to the proxypool site.
-     * The subscription id is kept so the imported nodes and their test results survive.
+     * Repoints built-in cloud subscriptions whose source URL changed. The subscription id is kept so
+     * the imported nodes and their test results survive.
      */
     private fun migrateCloudSubscriptionUrls() {
-        val migrationKey = "cloud_subscription_urls_migrated"
+        val migrationKey = "cloud_subscription_urls_migrated_v2"
         if (MmkvManager.decodeSettingsBool(migrationKey, false)) {
             return
         }
 
-        MmkvManager.decodeSubscriptions()
-            .filter { it.subscription.url == AppConfig.CLOUD_SUB_URL_10_LEGACY }
-            .forEach { sub ->
-                val item = sub.subscription
-                item.url = AppConfig.CLOUD_SUB_URL_10
-                // The cached validators belong to the old endpoint.
-                item.etag = null
-                item.lastModified = null
-                MmkvManager.encodeSubscription(sub.guid, item)
-            }
+        val migrations = mapOf(
+            AppConfig.CLOUD_SUB_URL_10_LEGACY to AppConfig.CLOUD_SUB_URL_10,
+            AppConfig.CLOUD_SUB_URL_13_STANDBY to AppConfig.CLOUD_SUB_URL_13,
+        )
+        migrations.forEach { (legacyUrl, currentUrl) ->
+            MmkvManager.decodeSubscriptions()
+                .filter { it.subscription.url == legacyUrl }
+                .forEach { sub ->
+                    val item = sub.subscription
+                    item.url = currentUrl
+                    // The cached validators belong to the old endpoint.
+                    item.etag = null
+                    item.lastModified = null
+                    MmkvManager.encodeSubscription(sub.guid, item)
+                }
+        }
 
         MmkvManager.encodeSettings(migrationKey, true)
     }

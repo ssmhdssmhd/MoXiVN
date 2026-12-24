@@ -4,7 +4,7 @@
 
 - 应用名称：**沫兮 VN**
 - 包名：`com.moxi.vn`
-- 当前版本：**1.1.22**（versionCode 10122）
+- 当前版本：**1.1.23**（versionCode 10123）
 - 支持系统：Android 7.0+（minSdk 24）
 - 源码仓库：https://github.com/ssmhdssmhd/MoXiVN
 
@@ -83,12 +83,18 @@ cd V2rayNG
 
 ## 版本更新日志
 
+### v1.1.23（2026-12-25，预发布）
+
+- 云端 13 换源：`nodesfree.github.io` 公布的订阅文件实测为 0 字节（`Last-Modified` 是当天，说明是站点自己生成失败，不是拉到了旧数据），因此主源改为 `roosterkid/openproxylist` 的 `V2RAY_RAW.txt`（实测 150 条、行内均为单条链接、最近提交为当天），原 nodesfree 地址降级为备用源，站点修好后节点仍会自动并入。
+- 已安装旧版云端 13 的订阅会自动改指到新主源（保留订阅 ID、已导入节点与测速结果），不会留下一个永远拉不到内容的旧订阅。
+- 其它云端逐个复查：全部为当天数据（云端 1 308、云端 2 400、云端 3 360、云端 4 200、云端 5 163、云端 6 22、云端 7 1429、云端 8 3904、云端 9 57、云端 10 332、云端 11 4667、云端 12 4、云端 14 12）。节点多但可用少属于免费公共池的常态，建议在设置里开启「启动自动测速」与「测速后移除失效节点」。
+
 ### v1.1.22（2026-12-25，预发布）
 
 - 按站点拆分为独立云端，方便单独查看和测速：
   - 「云端 11」：只保留 GitHub 聚合器 `mahdibland/V2RayAggregator` 的 `sub_merge.txt`（约 4500 条）。
   - 「云端 12」：`nodes.zhuhai.uk` 的节点文件 `zhuhaiuk/free-nodes` 下的 `nodes.txt`，并合并 `extra_nodes.txt`。
-  - 「云端 13」：`nodesfree.github.io` 公布的订阅 `/v2raynode/v2ray.txt`（该文件目前为空，站点修复后自动有节点）。
+  - 「云端 13」：`roosterkid/openproxylist` 的 `V2RAY_RAW.txt`（约 150 条、每小时更新）；`nodesfree.github.io` 公布的 `/v2raynode/v2ray.txt` 目前是空文件，保留为备用源，站点恢复后会自动并入。
   - 「云端 14」：`clashgithub.com` 每日节点帖，自动定位最新一篇 `clashnode-YYYYMMDD.html` 并抽取其中节点。
 - 网页型云端（云端 14）现在也能在普通更新流程里解析：抓取到的 HTML 会先转成明文分享链接再导入，不再被判为「未解析到节点」。
 - 订阅编辑页云端同步菜单扩展到「云端 14 同步」，11 个语言包同步补齐；设置里的云端拉取测试覆盖到 14 个云端。
