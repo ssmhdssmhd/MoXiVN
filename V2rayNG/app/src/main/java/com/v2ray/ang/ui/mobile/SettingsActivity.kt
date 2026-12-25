@@ -1,26 +1,36 @@
 package com.v2ray.ang.ui.mobile
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -32,6 +42,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.VPN
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.AppLocaleManager
+import com.v2ray.ang.handler.CloudSubscriptionFetcher
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.MmkvManager.rememberMmkvBool
 import com.v2ray.ang.handler.MmkvManager.rememberMmkvString
@@ -40,6 +51,10 @@ import com.v2ray.ang.root.RootManager
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.CollapsiblePreferenceGroupHeader
+import com.v2ray.ang.ui.mobile.compose.Layout2BottomNav
+import com.v2ray.ang.ui.mobile.compose.Layout2PageTitle
+import com.v2ray.ang.ui.mobile.compose.Layout2State
+import com.v2ray.ang.ui.mobile.compose.Layout2Tab
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
 import com.v2ray.ang.ui.mobile.compose.SettingsEditItem
 import com.v2ray.ang.ui.mobile.compose.SettingsListItem
@@ -47,8 +62,14 @@ import com.v2ray.ang.ui.mobile.compose.SettingsMenuItem
 import com.v2ray.ang.ui.mobile.compose.SettingsSwitchItem
 import com.v2ray.ang.ui.mobile.compose.ThemeManager
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
+import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.vm.SettingsViewModel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+
+private const val CLOUD_TEST_PARALLELISM = 2
 
 class SettingsActivity : BaseComponentActivity() {
 
@@ -88,10 +109,10 @@ fun SettingsScreen(
     var uiSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var vpnSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var coreSettingsExpanded by rememberSaveable { mutableStateOf(true) }
-    var muxSettingsExpanded by rememberSaveable { mutableStateOf(false) }
-    var fragmentSettingsExpanded by rememberSaveable { mutableStateOf(false) }
-    var observatorySettingsExpanded by rememberSaveable { mutableStateOf(false) }
+    var coreTuningExpanded by rememberSaveable { mutableStateOf(false) }
     var advancedSettingsExpanded by rememberSaveable { mutableStateOf(true) }
+    var testSettingsExpanded by rememberSaveable { mutableStateOf(true) }
+    var apiSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var modeSettingsExpanded by rememberSaveable { mutableStateOf(true) }
 
     var localDns by rememberMmkvBool(AppConfig.PREF_LOCAL_DNS_ENABLED, false)
@@ -135,9 +156,10 @@ fun SettingsScreen(
     var socksEnableUdp by rememberMmkvBool(AppConfig.PREF_SOCKS_ENABLE_UDP, AppConfig.DEFAULT_SOCKS_ENABLE_UDP)
     var proxySharing by rememberMmkvBool(AppConfig.PREF_PROXY_SHARING, false)
 
-    var speedEnabled by rememberMmkvBool(AppConfig.PREF_SPEED_ENABLED, false)
+    var speedEnabled by rememberMmkvBool(AppConfig.PREF_SPEED_ENABLED, true)
     var confirmRemove by rememberMmkvBool(AppConfig.PREF_CONFIRM_REMOVE, false)
     var doubleColumnDisplay by rememberMmkvBool(AppConfig.PREF_DOUBLE_COLUMN_DISPLAY, false)
+    val listLayout by Layout2State.style.collectAsState()
     var groupAllDisplay by rememberMmkvBool(AppConfig.PREF_GROUP_ALL_DISPLAY, false)
     var language by remember {
         mutableStateOf(
@@ -164,8 +186,41 @@ fun SettingsScreen(
     var delayTestUrl by rememberMmkvString(AppConfig.PREF_DELAY_TEST_URL, "")
     var realPingConcurrency by rememberMmkvString(AppConfig.PREF_REAL_PING_CONCURRENCY, "16")
     var ipApiUrl by rememberMmkvString(AppConfig.PREF_IP_API_URL, "")
+    var builtinCloudEnabled by rememberMmkvBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
     var autoRemoveInvalidAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false)
     var autoSortAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_SORT_AFTER_TEST, false)
+    var startupAutoTest by rememberMmkvBool(AppConfig.PREF_STARTUP_AUTO_TEST, true)
+    var autoSwitchNode by rememberMmkvBool(AppConfig.PREF_AUTO_SWITCH_NODE, false)
+    var backgroundSubUpdate by rememberMmkvBool(AppConfig.PREF_BACKGROUND_SUB_UPDATE, false)
+    var pauseOnConnect by rememberMmkvBool(AppConfig.PREF_PAUSE_ON_CONNECT, true)
+
+    // Cloud fetch test: read-only probe results, kept only while this screen is alive.
+    val cloudTestScope = rememberCoroutineScope()
+    var cloudTestingUrls by remember { mutableStateOf(emptySet<String>()) }
+    var cloudTestResults by remember {
+        mutableStateOf<Map<String, CloudSubscriptionFetcher.Result>>(emptyMap())
+    }
+    val cloudTestRunning = cloudTestingUrls.isNotEmpty()
+    fun runCloudFetchTest(targets: List<CloudSubscriptionFetcher.Source>) {
+        val pending = targets.filterNot { it.url in cloudTestingUrls }
+        if (pending.isEmpty()) return
+        cloudTestingUrls = cloudTestingUrls + pending.map { it.url }
+        cloudTestScope.launch {
+            val permits = Semaphore(CLOUD_TEST_PARALLELISM)
+            coroutineScope {
+                pending.forEach { source ->
+                    launch {
+                        permits.withPermit {
+                            val result = CloudSubscriptionFetcher.fetch(source)
+                            cloudTestResults = cloudTestResults + (source.url to result)
+                            cloudTestingUrls = cloudTestingUrls - source.url
+                        }
+                    }
+                }
+            }
+        }
+    }
+    var homePage by rememberMmkvBool(AppConfig.PREF_HOME_PAGE, true)
 
     val isVpn = mode == VPN
     val hevTunEnabled = isVpn && useHevTun
@@ -182,6 +237,11 @@ fun SettingsScreen(
     }
 
     val languageEntries = stringArrayResource(R.array.language_select).toList()
+    val listLayoutEntries = listOf(
+        stringResource(R.string.layout_style_1),
+        stringResource(R.string.layout_style_2),
+    )
+    val listLayoutValues = listOf(AppConfig.LAYOUT_STYLE_GLASS, AppConfig.LAYOUT_STYLE_CARD)
     val languageValues = stringArrayResource(R.array.language_select_value).toList()
     val uiModeNightEntries = stringArrayResource(R.array.ui_mode_night).toList()
     val uiModeNightValues = stringArrayResource(R.array.ui_mode_night_value).toList()
@@ -204,14 +264,57 @@ fun SettingsScreen(
     val modeEntries = stringArrayResource(R.array.mode_entries).toList()
     val modeValues = stringArrayResource(R.array.mode_value).toList()
 
+    // "Layout 2" swaps the top app bar for the large page header and adds the pill navigation. It
+    // follows the same MMKV-backed state as the layout setting, so picking it applies at once.
+    val isLayout2 = listLayout == AppConfig.LAYOUT_STYLE_CARD
+    val context = LocalContext.current
+
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            AppTopBar(
-                title = stringResource(R.string.title_settings),
-                onBackClick = onBackClick,
-                isLoading = isLoading
-            )
+            if (isLayout2) {
+                Row(
+                    modifier = Modifier.statusBarsPadding(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            painterResource(R.drawable.ic_arrow_back_24dp),
+                            contentDescription = stringResource(R.string.acc_back)
+                        )
+                    }
+                    Layout2PageTitle(
+                        title = stringResource(R.string.title_settings),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            } else {
+                AppTopBar(
+                    title = stringResource(R.string.title_settings),
+                    onBackClick = onBackClick,
+                    isLoading = isLoading
+                )
+            }
+        },
+        bottomBar = {
+            if (isLayout2) {
+                Layout2BottomNav(
+                    current = Layout2Tab.SETTINGS,
+                    onSelect = { tab ->
+                        when (tab) {
+                            Layout2Tab.CONNECTION -> context.startActivity(
+                                Intent(context, MainActivity::class.java)
+                                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            )
+                            Layout2Tab.SUBSCRIPTION -> context.startActivity(
+                                Intent(context, SubSettingActivity::class.java)
+                                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            )
+                            Layout2Tab.SETTINGS -> Unit
+                        }
+                    }
+                )
+            }
         }
     ) { innerPadding ->
         Column(
@@ -258,6 +361,12 @@ fun SettingsScreen(
                     }
                 )
                 SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_home_page),
+                    summary = stringResource(R.string.summary_pref_home_page),
+                    checked = homePage,
+                    onCheckedChange = { homePage = it }
+                )
+                SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_dynamic_color),
                     summary = stringResource(R.string.summary_pref_dynamic_color),
                     checked = dynamicColor,
@@ -275,6 +384,16 @@ fun SettingsScreen(
                     onSelected = {
                         language = it
                         AppLocaleManager.setApplicationLanguage(it)
+                    }
+                )
+                SettingsListItem(
+                    title = stringResource(R.string.title_pref_list_layout),
+                    entries = listLayoutEntries,
+                    values = listLayoutValues,
+                    selectedValue = listLayout,
+                    onSelected = {
+                        MmkvManager.encodeSettings(AppConfig.PREF_LIST_LAYOUT, it)
+                        Layout2State.update(it)
                     }
                 )
                 SettingsListItem(
@@ -514,11 +633,11 @@ fun SettingsScreen(
             }
 
             CollapsiblePreferenceGroupHeader(
-                title = stringResource(R.string.title_mux_settings),
-                expanded = muxSettingsExpanded,
-                onExpandedChange = { muxSettingsExpanded = it }
+                title = stringResource(R.string.title_core_tuning),
+                expanded = coreTuningExpanded,
+                onExpandedChange = { coreTuningExpanded = it }
             )
-            if (muxSettingsExpanded) {
+            if (coreTuningExpanded) {
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_mux_enabled),
                     summary = stringResource(R.string.summary_pref_mux_enabled),
@@ -547,14 +666,6 @@ fun SettingsScreen(
                     enabled = mux && muxXudpConcurrencyInt >= 0,
                     onSelected = { muxXudpQuic = it }
                 )
-            }
-
-            CollapsiblePreferenceGroupHeader(
-                title = stringResource(R.string.title_fragment_settings),
-                expanded = fragmentSettingsExpanded,
-                onExpandedChange = { fragmentSettingsExpanded = it }
-            )
-            if (fragmentSettingsExpanded) {
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_fragment_enabled),
                     checked = fragment,
@@ -587,14 +698,6 @@ fun SettingsScreen(
                     keyboardNumber = true,
                     onValueChanged = { fragmentMaxSplit = it }
                 )
-            }
-
-            CollapsiblePreferenceGroupHeader(
-                title = stringResource(R.string.title_observatory_settings),
-                expanded = observatorySettingsExpanded,
-                onExpandedChange = { observatorySettingsExpanded = it }
-            )
-            if (observatorySettingsExpanded) {
                 SettingsEditItem(
                     title = stringResource(R.string.title_pref_observatory_least_ping_interval),
                     value = observatoryLeastPingInterval,
@@ -642,6 +745,126 @@ fun SettingsScreen(
             }
 
             CollapsiblePreferenceGroupHeader(
+                title = stringResource(R.string.title_api_settings),
+                expanded = apiSettingsExpanded,
+                onExpandedChange = { apiSettingsExpanded = it }
+            )
+            if (apiSettingsExpanded) {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_enable_builtin_cloud),
+                    summary = stringResource(R.string.summary_pref_enable_builtin_cloud),
+                    checked = builtinCloudEnabled,
+                    onCheckedChange = { builtinCloudEnabled = it }
+                )
+                SettingsMenuItem(
+                    title = stringResource(
+                        if (cloudTestRunning) R.string.cloud_fetch_testing
+                        else R.string.action_cloud_fetch_test
+                    ),
+                    subtitle = stringResource(R.string.summary_pref_cloud_fetch_test),
+                    onClick = { runCloudFetchTest(CloudSubscriptionFetcher.sources) }
+                )
+                CloudSubscriptionFetcher.sources.forEach { source ->
+                    val result = cloudTestResults[source.url]
+                    val status = if (source.url in cloudTestingUrls) {
+                        stringResource(R.string.cloud_fetch_testing)
+                    } else if (result == null) {
+                        stringResource(R.string.cloud_fetch_idle)
+                    } else if (result.success) {
+                        stringResource(
+                            R.string.cloud_fetch_ok,
+                            result.linkCount,
+                            "${result.durationMs} ms",
+                            when (result.route) {
+                                CloudSubscriptionFetcher.Route.DIRECT ->
+                                    stringResource(R.string.cloud_fetch_route_direct)
+
+                                CloudSubscriptionFetcher.Route.JSDELIVR ->
+                                    stringResource(R.string.cloud_fetch_route_cdn)
+
+                                CloudSubscriptionFetcher.Route.MIRROR ->
+                                    stringResource(R.string.cloud_fetch_route_mirror)
+
+                                CloudSubscriptionFetcher.Route.PROXY ->
+                                    stringResource(R.string.cloud_fetch_route_proxy)
+
+                                CloudSubscriptionFetcher.Route.NONE -> ""
+                            }
+                        )
+                    } else if (result.failure == CloudSubscriptionFetcher.Failure.EMPTY) {
+                        stringResource(R.string.cloud_fetch_fail_empty)
+                    } else {
+                        stringResource(R.string.cloud_fetch_fail_network)
+                    }
+                    SettingsMenuItem(
+                        title = source.remarks,
+                        subtitle = status,
+                        onClick = { runCloudFetchTest(listOf(source)) }
+                    )
+                }
+                SettingsEditItem(
+                    title = stringResource(R.string.title_pref_ip_api_url),
+                    value = ipApiUrl,
+                    onValueChanged = { ipApiUrl = it }
+                )
+            }
+
+            CollapsiblePreferenceGroupHeader(
+                title = stringResource(R.string.title_test_subscription),
+                expanded = testSettingsExpanded,
+                onExpandedChange = { testSettingsExpanded = it }
+            )
+            if (testSettingsExpanded) {
+                SettingsEditItem(
+                    title = stringResource(R.string.title_pref_delay_test_url),
+                    value = delayTestUrl,
+                    onValueChanged = { delayTestUrl = it }
+                )
+                SettingsEditItem(
+                    title = stringResource(R.string.title_pref_real_ping_concurrency),
+                    value = realPingConcurrency,
+                    keyboardNumber = true,
+                    onValueChanged = { realPingConcurrency = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_auto_remove_invalid_after_test),
+                    summary = stringResource(R.string.summary_pref_auto_remove_invalid_after_test),
+                    checked = autoRemoveInvalidAfterTest,
+                    onCheckedChange = { autoRemoveInvalidAfterTest = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_auto_sort_after_test),
+                    summary = stringResource(R.string.summary_pref_auto_sort_after_test),
+                    checked = autoSortAfterTest,
+                    onCheckedChange = { autoSortAfterTest = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_startup_auto_test),
+                    summary = stringResource(R.string.summary_pref_startup_auto_test),
+                    checked = startupAutoTest,
+                    onCheckedChange = { startupAutoTest = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_auto_switch_node),
+                    summary = stringResource(R.string.summary_pref_auto_switch_node),
+                    checked = autoSwitchNode,
+                    onCheckedChange = { autoSwitchNode = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_background_sub_update),
+                    summary = stringResource(R.string.summary_pref_background_sub_update),
+                    checked = backgroundSubUpdate,
+                    onCheckedChange = { backgroundSubUpdate = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_pause_on_connect),
+                    summary = stringResource(R.string.summary_pref_pause_on_connect),
+                    checked = pauseOnConnect,
+                    onCheckedChange = { pauseOnConnect = it }
+                )
+            }
+
+            CollapsiblePreferenceGroupHeader(
                 title = stringResource(R.string.title_advanced),
                 expanded = advancedSettingsExpanded,
                 onExpandedChange = { advancedSettingsExpanded = it }
@@ -660,34 +883,6 @@ fun SettingsScreen(
                         onClick = onSystemVpnSettingsClicked
                     )
                 }
-                SettingsEditItem(
-                    title = stringResource(R.string.title_pref_delay_test_url),
-                    value = delayTestUrl,
-                    onValueChanged = { delayTestUrl = it }
-                )
-                SettingsEditItem(
-                    title = stringResource(R.string.title_pref_real_ping_concurrency),
-                    value = realPingConcurrency,
-                    keyboardNumber = true,
-                    onValueChanged = { realPingConcurrency = it }
-                )
-                SettingsEditItem(
-                    title = stringResource(R.string.title_pref_ip_api_url),
-                    value = ipApiUrl,
-                    onValueChanged = { ipApiUrl = it }
-                )
-                SettingsSwitchItem(
-                    title = stringResource(R.string.title_pref_auto_remove_invalid_after_test),
-                    summary = stringResource(R.string.summary_pref_auto_remove_invalid_after_test),
-                    checked = autoRemoveInvalidAfterTest,
-                    onCheckedChange = { autoRemoveInvalidAfterTest = it }
-                )
-                SettingsSwitchItem(
-                    title = stringResource(R.string.title_pref_auto_sort_after_test),
-                    summary = stringResource(R.string.summary_pref_auto_sort_after_test),
-                    checked = autoSortAfterTest,
-                    onCheckedChange = { autoSortAfterTest = it }
-                )
             }
 
             CollapsiblePreferenceGroupHeader(
@@ -738,7 +933,8 @@ fun SettingsScreen(
             }
 
             Spacer(modifier = Modifier.height(24.dp))
-            NavigationBarsSpacer()
+            // The pill navigation of layout 2 already reserves the navigation bar space.
+            if (!isLayout2) NavigationBarsSpacer()
         }
     }
 }

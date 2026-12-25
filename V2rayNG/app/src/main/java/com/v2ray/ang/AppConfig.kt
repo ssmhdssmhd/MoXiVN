@@ -55,6 +55,12 @@ object AppConfig {
     const val PREF_SPEED_ENABLED = "pref_speed_enabled"
     const val PREF_CONFIRM_REMOVE = "pref_confirm_remove"
     const val PREF_DOUBLE_COLUMN_DISPLAY = "pref_double_column_display"
+
+    /** Node list style: "1" is the glass list, "2" is the flat card list. */
+    const val PREF_LIST_LAYOUT = "pref_list_layout"
+    const val LAYOUT_STYLE_GLASS = "1"
+    const val LAYOUT_STYLE_CARD = "2"
+
     const val PREF_GROUP_ALL_DISPLAY = "pref_group_all_display"
     const val PREF_LANGUAGE = "pref_language"
     const val PREF_APP_LOCALE_MIGRATED = "pref_app_locale_migrated"
@@ -93,7 +99,23 @@ object AppConfig {
     const val PREF_AUTO_TEST_AFTER_UPDATE_SUBSCRIPTION = "pref_auto_test_after_update_subscription"
     const val PREF_AUTO_REMOVE_INVALID_AFTER_TEST = "pref_auto_remove_invalid_after_test"
     const val PREF_AUTO_SORT_AFTER_TEST = "pref_auto_sort_after_test"
+    const val PREF_STARTUP_AUTO_TEST = "pref_startup_auto_test"
+    const val PREF_AUTO_SWITCH_NODE = "pref_auto_switch_node"
+    const val PREF_BACKGROUND_SUB_UPDATE = "pref_background_sub_update"
+    const val PREF_PAUSE_ON_CONNECT = "pref_pause_on_connect"
+    const val PREF_HOME_PAGE = "pref_home_page"
+    const val PREF_HOME_TARGET_GROUP = "pref_home_target_group"
+
+    /** Virtual group id for the one-tap home page; never persisted as a subscription id. */
+    const val HOME_GROUP_ID = "__home__"
     const val PREF_REAL_PING_CONCURRENCY = "pref_real_ping_concurrency"
+    const val PREF_ENABLE_BUILTIN_CLOUD = "pref_enable_builtin_cloud"
+
+    /** Set once every built-in cloud has been seeded on a fresh install. */
+    const val PREF_CLOUD_FIRST_RUN_SEEDED = "pref_cloud_first_run_seeded"
+
+    const val PREF_CLOUD_COUNTRY = "pref_cloud_country"
+    const val PREF_PROTOCOL_FILTER = "pref_protocol_filter"
 
     /** Cache keys. */
     const val CACHE_SUBSCRIPTION_ID = "cache_subscription_id"
@@ -166,6 +188,116 @@ object AppConfig {
     const val CLOUD_SUB_URL_4 =
         "https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.txt"
     const val CLOUD_SUB_REMARKS_4 = "云端 4"
+    const val CLOUD_SUB_URL_5 =
+        "https://raw.githubusercontent.com/mfuu/FreeProxies/main/sub"
+    const val CLOUD_SUB_REMARKS_5 = "云端 5"
+    const val CLOUD_SUB_URL_6 =
+        "https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub"
+    const val CLOUD_SUB_REMARKS_6 = "云端 6"
+
+    /**
+     * Cloudflare-hosted free-node collection. The host blocks mainland requests, so updates must
+     * go through a relay: the update path tries the local proxy first and only then the direct
+     * connection.
+     */
+    const val CLOUD_SUB_URL_7 = "https://shadows-back.pages.dev/all"
+    const val CLOUD_SUB_REMARKS_7 = "云端 7"
+
+    /** GitHub free-node lists refreshed daily; mirrors cover blocked raw downloads. */
+    const val CLOUD_SUB_URL_8 =
+        "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt"
+    const val CLOUD_SUB_REMARKS_8 = "云端 8"
+    const val CLOUD_SUB_URL_9 =
+        "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/normal/patterniha-Free-Configs.txt"
+    const val CLOUD_SUB_REMARKS_9 = "云端 9"
+
+    /**
+     * proxypool node pool. The site only publishes per-protocol subscriptions, so "云端 10" uses
+     * the SIP002 (ss) endpoint as its primary URL and merges the remaining protocols listed in
+     * [CLOUD_SUB_EXTRA_URLS_10] on every update.
+     */
+    const val CLOUD_SUB_URL_10 = "https://proxypool.link/sip002/sub"
+    const val CLOUD_SUB_REMARKS_10 = "云端 10"
+
+    /**
+     * Extra endpoints merged into the primary URL above. The GitHub list is the same pool published
+     * on a mainland-reachable route, so a blocked proxypool.link still refreshes the cloud.
+     */
+    val CLOUD_SUB_EXTRA_URLS_10 = listOf(
+        "https://proxypool.link/vmess/sub",
+        "https://proxypool.link/trojan/sub",
+        CLOUD_SUB_URL_10_LEGACY,
+    )
+
+    /** Previous cloud 10 source, kept as the GitHub fallback and for the subscription migration. */
+    const val CLOUD_SUB_URL_10_LEGACY =
+        "https://raw.githubusercontent.com/snakem982/proxypool/main/source/v2ray-2.txt"
+
+    /** Large mixed-protocol aggregator refreshed every few hours; "云端 11". */
+    const val CLOUD_SUB_URL_11 =
+        "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/sub/sub_merge.txt"
+    const val CLOUD_SUB_REMARKS_11 = "云端 11"
+
+    /** nodes.zhuhai.uk node list, mirrored on GitHub; "云端 12". */
+    const val CLOUD_SUB_URL_12 =
+        "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/nodes.txt"
+    const val CLOUD_SUB_REMARKS_12 = "云端 12"
+    val CLOUD_SUB_EXTRA_URLS_12 = listOf(
+        "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/extra_nodes.txt",
+    )
+
+    /** Hourly refreshed open-proxy list; "云端 13". */
+    const val CLOUD_SUB_URL_13 =
+        "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt"
+    const val CLOUD_SUB_REMARKS_13 = "云端 13"
+
+    /**
+     * nodesfree.github.io advertises this subscription but serves it as an empty file, so it is kept
+     * as a standby source; its nodes merge in automatically once the site publishes content again.
+     */
+    const val CLOUD_SUB_URL_13_STANDBY = "https://nodesfree.github.io/v2raynode/v2ray.txt"
+    val CLOUD_SUB_EXTRA_URLS_13 = listOf(CLOUD_SUB_URL_13_STANDBY)
+
+    /**
+     * clashgithub.com publishes one node post per day; "云端 14". The index page carries no links,
+     * so the fetcher follows the newest dated post before extracting them.
+     */
+    const val CLOUD_SUB_URL_14 = "https://clashgithub.com/"
+    const val CLOUD_SUB_REMARKS_14 = "云端 14"
+
+    /** Built-in clouds that aggregate several endpoints, keyed by their primary URL. */
+    private val CLOUD_EXTRA_URLS: Map<String, List<String>> = mapOf(
+        CLOUD_SUB_URL_10 to CLOUD_SUB_EXTRA_URLS_10,
+        CLOUD_SUB_URL_12 to CLOUD_SUB_EXTRA_URLS_12,
+        CLOUD_SUB_URL_13 to CLOUD_SUB_EXTRA_URLS_13,
+    )
+
+    /** Endpoints merged into [url] when it is the primary URL of a multi-source cloud. */
+    fun cloudSubscriptionExtraUrls(url: String): List<String> = CLOUD_EXTRA_URLS[url].orEmpty()
+
+    val BUILTIN_CLOUD_SUBSCRIPTION_URLS = setOf(
+        CLOUD_SUB_URL,
+        CLOUD_SUB_URL_2,
+        CLOUD_SUB_URL_3,
+        CLOUD_SUB_URL_4,
+        CLOUD_SUB_URL_5,
+        CLOUD_SUB_URL_6,
+        CLOUD_SUB_URL_7,
+        CLOUD_SUB_URL_8,
+        CLOUD_SUB_URL_9,
+        CLOUD_SUB_URL_10,
+        CLOUD_SUB_URL_11,
+        CLOUD_SUB_URL_12,
+        CLOUD_SUB_URL_13,
+        CLOUD_SUB_URL_14,
+    )
+
+    fun isBuiltinCloudSubscriptionUrl(url: String): Boolean =
+        url in BUILTIN_CLOUD_SUBSCRIPTION_URLS
+
+    fun shouldShowCloudSubscription(url: String, cloudEnabled: Boolean): Boolean =
+        cloudEnabled || !isBuiltinCloudSubscriptionUrl(url)
+
     const val DELAY_TEST_URL = "https://www.gstatic.com/generate_204"
     const val DELAY_TEST_URL2 = "https://www.google.com/generate_204"
     const val OBSERVATORY_LEAST_PING_INTERVAL = "3m"

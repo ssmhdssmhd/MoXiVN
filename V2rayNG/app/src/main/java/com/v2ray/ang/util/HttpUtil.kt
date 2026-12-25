@@ -24,6 +24,9 @@ import java.util.concurrent.TimeUnit
 
 object HttpUtil {
 
+    // Conditional requests reuse the stored copy when the panel reports no change.
+    private const val HTTP_NOT_MODIFIED = 304
+
     /**
      * Converts the domain part of a URL string to its IDN (Punycode, ASCII Compatible Encoding) format.
      *
@@ -186,7 +189,38 @@ object HttpUtil {
     fun getUrlContentWithUserAgent(
         request: UrlContentRequest,
         onResponseHeaders: ((Headers) -> Unit)? = null
-    ): String {
+    ): String = fetchUrlContent(request, null, null, onResponseHeaders)?.body ?: ""
+
+    /** Content plus the cache validators a later conditional request can send back. */
+    data class ConditionalContent(
+        val body: String,
+        val etag: String?,
+        val lastModified: String?,
+    )
+
+    /**
+     * Fetches the URL only when the stored copy is stale.
+     *
+     * @param etag Entity tag from the previous response, sent as If-None-Match.
+     * @param lastModified Last-Modified value from the previous response, sent as If-Modified-Since.
+     * @param onResponseHeaders Receives the headers of the response that produced the content.
+     * @return The new content with validators, or null when the server answered 304.
+     */
+    @Throws(IOException::class)
+    fun getUrlContentIfChanged(
+        request: UrlContentRequest,
+        etag: String?,
+        lastModified: String?,
+        onResponseHeaders: ((Headers) -> Unit)? = null
+    ): ConditionalContent? = fetchUrlContent(request, etag, lastModified, onResponseHeaders)
+
+    @Throws(IOException::class)
+    private fun fetchUrlContent(
+        request: UrlContentRequest,
+        etag: String?,
+        lastModified: String?,
+        onResponseHeaders: ((Headers) -> Unit)?
+    ): ConditionalContent? {
         var currentUrl = request.url
         var redirects = 0
         val maxRedirects = 3
@@ -225,9 +259,19 @@ object HttpUtil {
                     } catch (_: IllegalArgumentException) {
                     }
                 }
+                if (!etag.isNullOrBlank()) {
+                    requestBuilder.header("If-None-Match", etag)
+                }
+                if (!lastModified.isNullOrBlank()) {
+                    requestBuilder.header("If-Modified-Since", lastModified)
+                }
             }
             client.newCall(requestBuilder.build()).execute().use { response ->
                 when {
+                    response.code == HTTP_NOT_MODIFIED -> {
+                        return null
+                    }
+
                     response.isRedirect -> {
                         val location = response.header("Location")
                         if (location.isNullOrEmpty()) {
@@ -247,7 +291,11 @@ object HttpUtil {
 
                     response.isSuccessful -> {
                         onResponseHeaders?.invoke(response.headers)
-                        return response.body?.string() ?: ""
+                        return ConditionalContent(
+                            body = response.body?.string() ?: "",
+                            etag = response.header("ETag"),
+                            lastModified = response.header("Last-Modified"),
+                        )
                     }
 
                     else -> {

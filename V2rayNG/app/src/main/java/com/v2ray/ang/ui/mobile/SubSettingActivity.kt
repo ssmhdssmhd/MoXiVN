@@ -7,13 +7,16 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -35,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,16 +48,23 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toTrafficString
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.MmkvManager.rememberMmkvBool
+import com.v2ray.ang.handler.MmkvManager.rememberMmkvString
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
 import com.v2ray.ang.ui.mobile.compose.ItemDivider
+import com.v2ray.ang.ui.mobile.compose.Layout2BottomNav
+import com.v2ray.ang.ui.mobile.compose.Layout2PageTitle
+import com.v2ray.ang.ui.mobile.compose.Layout2Tab
+import com.v2ray.ang.ui.mobile.compose.rememberLayout2
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsBottomPadding
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
 import com.v2ray.ang.ui.mobile.compose.ReorderableListItem
 import com.v2ray.ang.ui.mobile.compose.SelectListDialog
 import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
+import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.SubscriptionsViewModel
 import sh.calvin.reorderable.ReorderableItem
@@ -81,10 +92,21 @@ class SubSettingActivity : BaseComponentActivity() {
             isLoading = isLoading,
             onBackClick = { finish() },
             onAddClick = { startActivity(Intent(this, SubEditActivity::class.java)) },
+            onCloudSyncAll = { viewModel.syncAllCloudSubscriptions() },
             onCloudSync = { viewModel.syncCloudSubscription() },
             onCloudSync2 = { viewModel.syncCloudSubscription2() },
             onCloudSync3 = { viewModel.syncCloudSubscription3() },
             onCloudSync4 = { viewModel.syncCloudSubscription4() },
+            onCloudSync5 = { viewModel.syncCloudSubscription5() },
+            onCloudSync6 = { viewModel.syncCloudSubscription6() },
+            onCloudSync7 = { viewModel.syncCloudSubscription7() },
+            onCloudSync8 = { viewModel.syncCloudSubscription8() },
+            onCloudSync9 = { viewModel.syncCloudSubscription9() },
+            onCloudSync10 = { viewModel.syncCloudSubscription10() },
+            onCloudSync11 = { viewModel.syncCloudSubscription11() },
+            onCloudSync12 = { viewModel.syncCloudSubscription12() },
+            onCloudSync13 = { viewModel.syncCloudSubscription13() },
+            onCloudSync14 = { viewModel.syncCloudSubscription14() },
             onSubUpdate = { subId -> viewModel.updateSubscriptionsOnly(subId) },
             onEditSub = { subId ->
                 startActivity(Intent(this, SubEditActivity::class.java).putExtra("subId", subId))
@@ -111,10 +133,21 @@ fun SubSettingScreen(
     isLoading: Boolean,
     onBackClick: () -> Unit,
     onAddClick: () -> Unit,
+    onCloudSyncAll: () -> Unit,
     onCloudSync: () -> Unit,
     onCloudSync2: () -> Unit,
     onCloudSync3: () -> Unit,
     onCloudSync4: () -> Unit,
+    onCloudSync5: () -> Unit,
+    onCloudSync6: () -> Unit,
+    onCloudSync7: () -> Unit,
+    onCloudSync8: () -> Unit,
+    onCloudSync9: () -> Unit,
+    onCloudSync10: () -> Unit,
+    onCloudSync11: () -> Unit,
+    onCloudSync12: () -> Unit,
+    onCloudSync13: () -> Unit,
+    onCloudSync14: () -> Unit,
     onSubUpdate: (String?) -> Unit,
     onEditSub: (String) -> Unit,
     onRemoveSub: (String) -> Unit,
@@ -122,6 +155,10 @@ fun SubSettingScreen(
     onShareClipboard: (String) -> Unit
 ) {
     val subscriptions by viewModel.subsFlow.collectAsStateWithLifecycle()
+    val builtinCloudEnabled by rememberMmkvBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
+    val visibleSubscriptions = subscriptions.filter { subCache ->
+        AppConfig.shouldShowCloudSubscription(subCache.subscription.url, builtinCloudEnabled)
+    }
     var showMenu by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var removeTarget by remember { mutableStateOf<SubscriptionDeleteTarget?>(null) }
@@ -132,78 +169,204 @@ fun SubSettingScreen(
 
     val lazyListState = rememberLazyListState()
     val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
-        viewModel.move(from.index, to.index)
+        val fromId = visibleSubscriptions.getOrNull(from.index)?.guid ?: return@rememberReorderableLazyListState
+        val toId = visibleSubscriptions.getOrNull(to.index)?.guid ?: return@rememberReorderableLazyListState
+        viewModel.moveById(fromId, toId)
+    }
+
+    // "Layout 2" swaps the top app bar for the large page header and adds the pill navigation.
+    val isLayout2 = rememberLayout2()
+    val context = LocalContext.current
+
+    val topBarActions: @Composable RowScope.() -> Unit = {
+        IconButton(onClick = onAddClick) {
+            Icon(painterResource(R.drawable.ic_add_24dp), contentDescription = stringResource(R.string.acc_add_subscription))
+        }
+        Box {
+            IconButton(onClick = { showMenu = true }) {
+                Icon(
+                    painterResource(R.drawable.ic_more_vert_24dp),
+                    contentDescription = stringResource(R.string.acc_more)
+                )
+            }
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+                containerColor = MaterialTheme.colorScheme.surface
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.cloud_sync_all)) },
+                    onClick = {
+                        showMenu = false
+                        onCloudSyncAll()
+                    }
+                )
+                if (builtinCloudEnabled) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.cloud_sync_1)) },
+                        onClick = {
+                            showMenu = false
+                            onCloudSync()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.cloud_sync_2)) },
+                        onClick = {
+                            showMenu = false
+                            onCloudSync2()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.cloud_sync_3)) },
+                        onClick = {
+                            showMenu = false
+                            onCloudSync3()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.cloud_sync_4)) },
+                        onClick = {
+                            showMenu = false
+                            onCloudSync4()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.cloud_sync_5)) },
+                        onClick = {
+                            showMenu = false
+                            onCloudSync5()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.cloud_sync_6)) },
+                        onClick = {
+                            showMenu = false
+                            onCloudSync6()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.cloud_sync_7)) },
+                        onClick = {
+                            showMenu = false
+                            onCloudSync7()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.cloud_sync_8)) },
+                        onClick = {
+                            showMenu = false
+                            onCloudSync8()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.cloud_sync_9)) },
+                        onClick = {
+                            showMenu = false
+                            onCloudSync9()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.cloud_sync_10)) },
+                        onClick = {
+                            showMenu = false
+                            onCloudSync10()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.cloud_sync_11)) },
+                        onClick = {
+                            showMenu = false
+                            onCloudSync11()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.cloud_sync_12)) },
+                        onClick = {
+                            showMenu = false
+                            onCloudSync12()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.cloud_sync_13)) },
+                        onClick = {
+                            showMenu = false
+                            onCloudSync13()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.cloud_sync_14)) },
+                        onClick = {
+                            showMenu = false
+                            onCloudSync14()
+                        }
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.title_sub_update)) },
+                    onClick = {
+                        showMenu = false
+                        onSubUpdate(null)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.title_sub_update_more)) },
+                    onClick = {
+                        showMenu = false
+                        showUpdateDialog = true
+                    }
+                )
+            }
+        }
     }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            AppTopBar(
-                title = stringResource(R.string.title_sub_setting),
-                onBackClick = onBackClick,
-                isLoading = isLoading,
-                actions = {
-                    IconButton(onClick = onAddClick) {
-                        Icon(painterResource(R.drawable.ic_add_24dp), contentDescription = stringResource(R.string.acc_add_subscription))
+            if (isLayout2) {
+                Row(
+                    modifier = Modifier.statusBarsPadding(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            painterResource(R.drawable.ic_arrow_back_24dp),
+                            contentDescription = stringResource(R.string.acc_back)
+                        )
                     }
-                    Box {
-                        IconButton(onClick = { showMenu = true }) {
-                            Icon(
-                                painterResource(R.drawable.ic_more_vert_24dp),
-                                contentDescription = stringResource(R.string.acc_more)
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false },
-                            containerColor = MaterialTheme.colorScheme.surface
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.cloud_sync_1)) },
-                                onClick = {
-                                    showMenu = false
-                                    onCloudSync()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.cloud_sync_2)) },
-                                onClick = {
-                                    showMenu = false
-                                    onCloudSync2()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.cloud_sync_3)) },
-                                onClick = {
-                                    showMenu = false
-                                    onCloudSync3()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.cloud_sync_4)) },
-                                onClick = {
-                                    showMenu = false
-                                    onCloudSync4()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.title_sub_update)) },
-                                onClick = {
-                                    showMenu = false
-                                    onSubUpdate(null)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.title_sub_update_more)) },
-                                onClick = {
-                                    showMenu = false
-                                    showUpdateDialog = true
-                                }
-                            )
-                        }
-                    }
+                    Layout2PageTitle(
+                        title = stringResource(R.string.title_sub_setting),
+                        modifier = Modifier.weight(1f),
+                        actions = topBarActions
+                    )
                 }
-            )
+            } else {
+                AppTopBar(
+                    title = stringResource(R.string.title_sub_setting),
+                    onBackClick = onBackClick,
+                    isLoading = isLoading,
+                    actions = topBarActions
+                )
+            }
+        },
+        bottomBar = {
+            if (isLayout2) {
+                Layout2BottomNav(
+                    current = Layout2Tab.SUBSCRIPTION,
+                    onSelect = { tab ->
+                        when (tab) {
+                            Layout2Tab.CONNECTION -> context.startActivity(
+                                Intent(context, MainActivity::class.java)
+                                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            )
+                            Layout2Tab.SUBSCRIPTION -> Unit
+                            Layout2Tab.SETTINGS -> context.startActivity(
+                                Intent(context, SettingsActivity::class.java)
+                                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            )
+                        }
+                    }
+                )
+            }
         }
     ) { innerPadding ->
         LazyColumn(
@@ -212,10 +375,12 @@ fun SubSettingScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScrollbar(lazyListState),
-            contentPadding = NavigationBarsBottomPadding()
+            // The pill navigation sits in the bottom bar, so its height is already part of
+            // innerPadding and only a small gap is added here.
+            contentPadding = if (isLayout2) PaddingValues(bottom = 8.dp) else NavigationBarsBottomPadding()
         ) {
             itemsIndexed(
-                items = subscriptions,
+                items = visibleSubscriptions,
                 key = { _, item -> item.guid }
             ) { _, subCache ->
                 ReorderableItem(reorderableState, key = subCache.guid) { isDragging ->
@@ -335,6 +500,30 @@ fun SubSettingScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                 } else {
                                     Spacer(modifier = Modifier.weight(1f))
+                                }
+                                val subscription = subCache.subscription
+                                val healthText = when {
+                                    subscription.lastUpdateDurationMs <= 0L -> ""
+                                    subscription.lastUpdateSucceeded -> stringResource(
+                                        R.string.sub_health_ok,
+                                        subscription.lastUpdateConfigCount,
+                                        subscription.lastUpdateDurationMs
+                                    )
+
+                                    else -> stringResource(R.string.sub_health_failed)
+                                }
+                                if (healthText.isNotEmpty()) {
+                                    Text(
+                                        text = healthText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (subscription.lastUpdateSucceeded) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.error
+                                        },
+                                        maxLines = 1
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
                                 }
                                 Text(
                                     text = Utils.formatTimestamp(subCache.subscription.lastUpdated),
