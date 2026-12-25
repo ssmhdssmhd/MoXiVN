@@ -670,7 +670,7 @@
     <string name="cloud_sync_13">Cloud 13 Sync</string>
     <string name="cloud_sync_14">Cloud 14 Sync</string>
     <string name="cloud_sync_all">Bütün buludları sinxronlaşdır</string>
-    <string name="title_default_group">Hamısı</string>
+    <string name="title_default_group">Standart</string>
     <string name="badge_relay">Ötürmə</string>
     <string name="title_pref_list_layout">List layout</string>
     <string name="layout_style_1">Layout 1 (glass)</string>

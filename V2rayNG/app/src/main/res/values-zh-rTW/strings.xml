@@ -666,7 +666,7 @@
     <string name="cloud_sync_13">雲端 13 同步</string>
     <string name="cloud_sync_14">雲端 14 同步</string>
     <string name="cloud_sync_all">同步全部雲端</string>
-    <string name="title_default_group">所有</string>
+    <string name="title_default_group">預設</string>
     <string name="badge_relay">中轉</string>
     <string name="title_pref_list_layout">列表佈局</string>
     <string name="layout_style_1">佈局 1（玻璃）</string>

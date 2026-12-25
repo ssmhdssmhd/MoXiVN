@@ -974,6 +974,9 @@ object MmkvManager {
         return settingsStorage.decodeBool(key, defaultValue)
     }
 
+    /** True when [key] was ever written, whatever its type. */
+    fun containsSetting(key: String): Boolean = settingsStorage.containsKey(key)
+
     /**
      * Decodes the settings string set.
      *

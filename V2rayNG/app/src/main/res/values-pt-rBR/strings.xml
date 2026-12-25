@@ -667,7 +667,7 @@
     <string name="cloud_sync_13">Cloud 13 Sync</string>
     <string name="cloud_sync_14">Cloud 14 Sync</string>
     <string name="cloud_sync_all">Sincronizar todas as nuvens</string>
-    <string name="title_default_group">Todos</string>
+    <string name="title_default_group">Padrão</string>
     <string name="badge_relay">Relé</string>
     <string name="title_pref_list_layout">List layout</string>
     <string name="layout_style_1">Layout 1 (glass)</string>

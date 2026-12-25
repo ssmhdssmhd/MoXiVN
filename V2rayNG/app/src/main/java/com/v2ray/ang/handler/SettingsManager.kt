@@ -47,12 +47,27 @@ object SettingsManager {
         migrateCloudSubscriptionUrls()
         migrateDefaultGroupName(context)
         seedBuiltinCloudsOnFirstRun()
+        removeEmptyDefaultGroup()
     }
 
-    /** Gives the fallback group the localized name instead of the stored English "Default". */
+    /**
+     * Drops the fallback group when it holds no node, so it no longer shows up as a second "All"
+     * tab next to the virtual aggregated group.
+     */
+    private fun removeEmptyDefaultGroup() {
+        if (MmkvManager.decodeServerList(DEFAULT_SUBSCRIPTION_ID).isNotEmpty()) {
+            return
+        }
+        if (MmkvManager.decodeSubsList().size <= 1) {
+            return
+        }
+        MmkvManager.removeSubscription(DEFAULT_SUBSCRIPTION_ID)
+    }
+
+    /** Gives the fallback group a distinct localized name instead of the stored legacy label. */
     private fun migrateDefaultGroupName(context: Context) {
         val item = MmkvManager.decodeSubscription(DEFAULT_SUBSCRIPTION_ID) ?: return
-        if (item.remarks != LEGACY_DEFAULT_GROUP_NAME) {
+        if (item.remarks !in LEGACY_DEFAULT_GROUP_NAMES) {
             return
         }
         item.remarks = context.getString(R.string.title_default_group)
@@ -300,8 +315,8 @@ object SettingsManager {
         encodeSubscription(DEFAULT_SUBSCRIPTION_ID, defaultSub)
     }
 
-    /** Name this app used for the fallback group before it became localized. */
-    private const val LEGACY_DEFAULT_GROUP_NAME = "Default"
+    /** Names this app used for the fallback group before it became localized. */
+    private val LEGACY_DEFAULT_GROUP_NAMES = setOf("Default", "All", "所有", "全部")
 
     /**
      * Get the SOCKS port.
@@ -545,6 +560,10 @@ object SettingsManager {
         ensureDefaultValue(AppConfig.PREF_OBSERVATORY_LEAST_LOAD_SAMPLING, AppConfig.OBSERVATORY_LEAST_LOAD_SAMPLING)
         ensureDefaultValue(AppConfig.PREF_OBSERVATORY_LEAST_LOAD_TIMEOUT, AppConfig.OBSERVATORY_LEAST_LOAD_TIMEOUT)
         ensureDefaultValue(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, "false")
+        // "All" is a first-class tab now, so it starts enabled for installs that never touched it.
+        if (!MmkvManager.containsSetting(AppConfig.PREF_GROUP_ALL_DISPLAY)) {
+            MmkvManager.encodeSettings(AppConfig.PREF_GROUP_ALL_DISPLAY, true)
+        }
     }
 
     private fun ensureDefaultValue(key: String, default: String) {

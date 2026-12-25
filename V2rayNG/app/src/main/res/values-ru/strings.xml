@@ -672,7 +672,7 @@
     <string name="cloud_sync_13">Cloud 13 Sync</string>
     <string name="cloud_sync_14">Cloud 14 Sync</string>
     <string name="cloud_sync_all">Синхронизировать все облака</string>
-    <string name="title_default_group">Все</string>
+    <string name="title_default_group">По умолчанию</string>
     <string name="badge_relay">Ретрансляция</string>
     <string name="title_pref_list_layout">List layout</string>
     <string name="layout_style_1">Layout 1 (glass)</string>
