@@ -694,11 +694,15 @@ class MainViewModel(
         } else {
             protocolFilteredServers
         }
-        // Failed probes (delay -1) and plaintext nodes the core refuses are hidden from the list, so
-        // sorting only reorders usable servers. Both stay in storage and remain listed in the
-        // subscription itself.
-        val visibleServers = countryFilteredServers.filter {
-            it.testDelayMillis >= 0L && !CoreSecurityPolicy.isRejectedByCore(it.profile)
+        // Failed probes (delay -1) and plaintext nodes the core refuses are hidden from a single
+        // subscription so sorting only reorders usable servers. The aggregated group is the inventory
+        // of every node, so it keeps them and shows the failure instead of dropping the row.
+        val visibleServers = if (groupId.isEmpty()) {
+            countryFilteredServers
+        } else {
+            countryFilteredServers.filter {
+                it.testDelayMillis >= 0L && !CoreSecurityPolicy.isRejectedByCore(it.profile)
+            }
         }
         val hidServers = visibleServers.size != countryFilteredServers.size
         // The aggregated group holds every cloud, so it is ordered by the measured latency the same
@@ -1650,16 +1654,9 @@ class MainViewModel(
 
     private fun getServerGuidList(groupId: String): List<String> =
         if (groupId.isEmpty()) {
-            val hiddenCloudIds = if (MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)) {
-                emptySet()
-            } else {
-                MmkvManager.decodeSubscriptions()
-                    .filter { AppConfig.isBuiltinCloudSubscriptionUrl(it.subscription.url) }
-                    .mapTo(HashSet()) { it.guid }
-            }
-            MmkvManager.decodeAllServerList().filter { guid ->
-                MmkvManager.decodeServerConfig(guid)?.subscriptionId !in hiddenCloudIds
-            }
+            // The aggregated group is the inventory of everything imported, including nodes of a
+            // cloud whose switch is currently off.
+            MmkvManager.decodeAllServerList()
         } else {
             MmkvManager.decodeServerList(groupId)
         }

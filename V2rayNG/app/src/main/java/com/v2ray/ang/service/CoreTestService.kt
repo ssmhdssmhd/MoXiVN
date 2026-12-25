@@ -17,6 +17,7 @@ import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.helper.NotificationHelper
 import com.v2ray.ang.util.LogUtil
@@ -127,12 +128,17 @@ class CoreTestService : Service() {
             } else {
                 listOf(guidsList)
             }
+            // Split the configured concurrency across the batches instead of multiplying it, so four
+            // batches do not start four times as many native probes on one device.
+            val perBatchConcurrency =
+                (SettingsManager.getRealPingConcurrency() / batches.size).coerceAtLeast(4)
             batches.forEach { batch ->
                 lateinit var worker: RealPingWorkerService
                 worker = RealPingWorkerService(
                     context = this,
                     guids = batch,
                     onlyTcp = message.onlyTcp,
+                    concurrencyOverride = perBatchConcurrency,
                     onEvent = { event ->
                         if (activeWorkers.containsKey(worker)) {
                             handleWorkerEvent(event, message, requestId) { activeWorkers.remove(worker) }
