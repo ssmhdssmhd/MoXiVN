@@ -701,9 +701,21 @@ class MainViewModel(
             it.testDelayMillis >= 0L && !CoreSecurityPolicy.isRejectedByCore(it.profile)
         }
         val hidServers = visibleServers.size != countryFilteredServers.size
+        // The aggregated group holds every cloud, so it is ordered by the measured latency the same
+        // way a single subscription is: measured first, untested next, failed last.
+        val orderedServers = if (groupId.isEmpty()) {
+            val byGuid = visibleServers.associateBy { it.guid }
+            ServerTestOrder.byDelay(
+                visibleServers.map {
+                    ServerTestOrder.Stat(it.guid, it.testDelayMillis, it.testSpeedBytesPerSecond)
+                }
+            ).mapNotNull { byGuid[it] }
+        } else {
+            visibleServers
+        }
         mutableServerGroupState(groupId).value = ServerGroupUiState(
             servers = filteredServers,
-            rows = buildServerRows(groupId, visibleServers),
+            rows = buildServerRows(groupId, orderedServers),
             isFiltered = hidServers ||
                 keyword.isNotEmpty() ||
                 state.selectedProtocolFilter.isNotEmpty() ||

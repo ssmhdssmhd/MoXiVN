@@ -119,19 +119,29 @@ class CoreTestService : Service() {
         }
 
         if (guidsList.isNotEmpty()) {
-            lateinit var worker: RealPingWorkerService
-            worker = RealPingWorkerService(
-                context = this,
-                guids = guidsList,
-                onlyTcp = message.onlyTcp,
-                onEvent = { event ->
-                    if (activeWorkers.containsKey(worker)) {
-                        handleWorkerEvent(event, message, requestId) { activeWorkers.remove(worker) }
+            // A cloud-wide run holds thousands of servers; several batches probe in parallel so the
+            // aggregated group finishes in a fraction of one serial pass.
+            val batchSize = (guidsList.size + PARALLEL_BATCHES - 1) / PARALLEL_BATCHES
+            val batches = if (guidsList.size >= PARALLEL_BATCH_MIN_SIZE) {
+                guidsList.chunked(batchSize.coerceAtLeast(1))
+            } else {
+                listOf(guidsList)
+            }
+            batches.forEach { batch ->
+                lateinit var worker: RealPingWorkerService
+                worker = RealPingWorkerService(
+                    context = this,
+                    guids = batch,
+                    onlyTcp = message.onlyTcp,
+                    onEvent = { event ->
+                        if (activeWorkers.containsKey(worker)) {
+                            handleWorkerEvent(event, message, requestId) { activeWorkers.remove(worker) }
+                        }
                     }
-                }
-            )
-            activeWorkers[worker] = requestId
-            worker.start()
+                )
+                activeWorkers[worker] = requestId
+                worker.start()
+            }
         } else {
             MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_CANCEL, "", requestId)
             NotificationHelper.stopForeground(this)
@@ -172,9 +182,11 @@ class CoreTestService : Service() {
                     }
                 }
 
-                MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_FINISH, event.status, requestId)
                 onWorkerDone()
+                // Only the last parallel batch reports completion, so the UI keeps testing state
+                // until every node of the group has a result.
                 if (activeWorkers.isEmpty()) {
+                    MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_FINISH, event.status, requestId)
                     NotificationHelper.stopForeground(this)
                     stopSelf()
                 }
@@ -197,5 +209,11 @@ class CoreTestService : Service() {
                 MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_CANCEL, "", requestId)
             }
         }
+    }
+
+    private companion object {
+        /** Batches to probe in parallel once a run spans more than [PARALLEL_BATCH_MIN_SIZE] nodes. */
+        const val PARALLEL_BATCHES = 4
+        const val PARALLEL_BATCH_MIN_SIZE = 400
     }
 }
