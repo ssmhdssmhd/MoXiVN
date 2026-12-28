@@ -602,7 +602,7 @@ object SettingsManager {
      * the imported nodes and their test results survive.
      */
     private fun migrateCloudSubscriptionUrls() {
-        val migrationKey = "cloud_subscription_urls_migrated_v2"
+        val migrationKey = "cloud_subscription_urls_migrated_v3"
         if (MmkvManager.decodeSettingsBool(migrationKey, false)) {
             return
         }
@@ -610,6 +610,7 @@ object SettingsManager {
         val migrations = mapOf(
             AppConfig.CLOUD_SUB_URL_10_LEGACY to AppConfig.CLOUD_SUB_URL_10,
             AppConfig.CLOUD_SUB_URL_13_STANDBY to AppConfig.CLOUD_SUB_URL_13,
+            AppConfig.CLOUD_SUB_URL_14_LEGACY to AppConfig.CLOUD_SUB_URL_14,
         )
         migrations.forEach { (legacyUrl, currentUrl) ->
             MmkvManager.decodeSubscriptions()

@@ -211,6 +211,11 @@ object AppConfig {
         "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/normal/patterniha-Free-Configs.txt"
     const val CLOUD_SUB_REMARKS_9 = "云端 9"
 
+    /** The 10Dream list often drops to a few dozen nodes, so a second daily list is merged in. */
+    val CLOUD_SUB_EXTRA_URLS_9 = listOf(
+        "https://raw.githubusercontent.com/ts-sf/fly/main/v2",
+    )
+
     /**
      * proxypool node pool. The site only publishes per-protocol subscriptions, so "云端 10" uses
      * the SIP002 (ss) endpoint as its primary URL and merges the remaining protocols listed in
@@ -242,8 +247,14 @@ object AppConfig {
     const val CLOUD_SUB_URL_12 =
         "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/nodes.txt"
     const val CLOUD_SUB_REMARKS_12 = "云端 12"
+
+    /**
+     * The mirrored list occasionally shrinks to a handful of nodes, so a telegram collector is
+     * merged in to keep the cloud usable.
+     */
     val CLOUD_SUB_EXTRA_URLS_12 = listOf(
         "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/extra_nodes.txt",
+        "https://raw.githubusercontent.com/Kwinshadow/TelegramV2rayCollector/main/sublinks/mix.txt",
     )
 
     /** Hourly refreshed open-proxy list; "云端 13". */
@@ -258,15 +269,20 @@ object AppConfig {
     const val CLOUD_SUB_URL_13_STANDBY = "https://nodesfree.github.io/v2raynode/v2ray.txt"
     val CLOUD_SUB_EXTRA_URLS_13 = listOf(CLOUD_SUB_URL_13_STANDBY)
 
-    /**
-     * clashgithub.com publishes one node post per day; "云端 14". The index page carries no links,
-     * so the fetcher follows the newest dated post before extracting them.
-     */
-    const val CLOUD_SUB_URL_14 = "https://clashgithub.com/"
+    /** Mixed-protocol collector refreshed several times a day; "云端 14". */
+    const val CLOUD_SUB_URL_14 =
+        "https://raw.githubusercontent.com/MhdiTaheri/V2rayCollector/main/sub/mix"
     const val CLOUD_SUB_REMARKS_14 = "云端 14"
+
+    /**
+     * Previous cloud 14 source. clashgithub.com answers its index page with 403, so the saved
+     * subscription is repointed to [CLOUD_SUB_URL_14] and the URL is kept for that migration only.
+     */
+    const val CLOUD_SUB_URL_14_LEGACY = "https://clashgithub.com/"
 
     /** Built-in clouds that aggregate several endpoints, keyed by their primary URL. */
     private val CLOUD_EXTRA_URLS: Map<String, List<String>> = mapOf(
+        CLOUD_SUB_URL_9 to CLOUD_SUB_EXTRA_URLS_9,
         CLOUD_SUB_URL_10 to CLOUD_SUB_EXTRA_URLS_10,
         CLOUD_SUB_URL_12 to CLOUD_SUB_EXTRA_URLS_12,
         CLOUD_SUB_URL_13 to CLOUD_SUB_EXTRA_URLS_13,

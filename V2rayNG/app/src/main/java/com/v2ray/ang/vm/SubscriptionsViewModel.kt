@@ -224,7 +224,7 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
         syncCloudSubscription(AppConfig.CLOUD_SUB_URL_13, AppConfig.CLOUD_SUB_REMARKS_13)
     }
 
-    /** Creates and syncs "云端 14", the newest clashgithub.com node post. */
+    /** Creates and syncs "云端 14", the mixed-protocol V2rayCollector list. */
     fun syncCloudSubscription14() {
         syncCloudSubscription(AppConfig.CLOUD_SUB_URL_14, AppConfig.CLOUD_SUB_REMARKS_14)
     }
