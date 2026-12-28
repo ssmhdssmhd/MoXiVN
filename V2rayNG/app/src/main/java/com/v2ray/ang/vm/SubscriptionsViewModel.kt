@@ -12,6 +12,7 @@ import com.v2ray.ang.dto.SubscriptionUpdateMessage
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.extension.moveItem
+import com.v2ray.ang.handler.CloudSourceRegistry
 import com.v2ray.ang.handler.CloudSubscriptionFetcher
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
@@ -236,8 +237,9 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
      */
     fun syncAllCloudSubscriptions() {
         MmkvManager.encodeSettings(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, true)
+        SettingsManager.repointCloudSubscriptionUrls()
         val existingUrls = MmkvManager.decodeSubscriptions().map { it.subscription.url }.toSet()
-        CloudSubscriptionFetcher.sources
+        CloudSubscriptionFetcher.sources()
             .filter { it.url !in existingUrls }
             .forEach { source ->
                 MmkvManager.encodeSubscription(
@@ -267,27 +269,29 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
     }
 
     private fun syncCloudSubscription(url: String, remarks: String) {
+        // A source replaced in the published manifest must win over the packaged URL.
+        val targetUrl = CloudSourceRegistry.currentUrl(url) ?: url
         if (!AppConfig.shouldShowCloudSubscription(
-                url,
+                targetUrl,
                 MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
             )
         ) {
             return
         }
         val existing = MmkvManager.decodeSubscriptions()
-            .firstOrNull { it.subscription.url == url }
+            .firstOrNull { it.subscription.url == targetUrl }
         val subId = existing?.guid ?: run {
             MmkvManager.encodeSubscription(
                 "",
                 SubscriptionItem(
                     remarks = remarks,
-                    url = url,
+                    url = targetUrl,
                     autoUpdate = true,
                     updateInterval = 360,
                 )
             )
             MmkvManager.decodeSubscriptions()
-                .firstOrNull { it.subscription.url == url }?.guid
+                .firstOrNull { it.subscription.url == targetUrl }?.guid
         }
         if (subId == null) {
             toastError(R.string.toast_failure)

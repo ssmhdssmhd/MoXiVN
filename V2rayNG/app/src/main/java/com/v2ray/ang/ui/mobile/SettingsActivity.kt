@@ -750,6 +750,7 @@ fun SettingsScreen(
                 onExpandedChange = { apiSettingsExpanded = it }
             )
             if (apiSettingsExpanded) {
+                val cloudSources = remember { CloudSubscriptionFetcher.sources() }
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_enable_builtin_cloud),
                     summary = stringResource(R.string.summary_pref_enable_builtin_cloud),
@@ -762,9 +763,9 @@ fun SettingsScreen(
                         else R.string.action_cloud_fetch_test
                     ),
                     subtitle = stringResource(R.string.summary_pref_cloud_fetch_test),
-                    onClick = { runCloudFetchTest(CloudSubscriptionFetcher.sources) }
+                    onClick = { runCloudFetchTest(cloudSources) }
                 )
-                CloudSubscriptionFetcher.sources.forEach { source ->
+                cloudSources.forEach { source ->
                     val result = cloudTestResults[source.url]
                     val status = if (source.url in cloudTestingUrls) {
                         stringResource(R.string.cloud_fetch_testing)

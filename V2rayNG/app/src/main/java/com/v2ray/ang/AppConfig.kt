@@ -1,6 +1,8 @@
 package com.v2ray.ang
 
 
+import com.v2ray.ang.handler.CloudSourceRegistry
+
 object AppConfig {
 
     /** The application's package name. */
@@ -243,14 +245,18 @@ object AppConfig {
         "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/sub/sub_merge.txt"
     const val CLOUD_SUB_REMARKS_11 = "云端 11"
 
-    /** nodes.zhuhai.uk node list, mirrored on GitHub; "云端 12". */
+    /** Large mixed-protocol collector; "云端 12". */
     const val CLOUD_SUB_URL_12 =
-        "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/nodes.txt"
+        "https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/server.txt"
     const val CLOUD_SUB_REMARKS_12 = "云端 12"
 
+    /** Previous cloud 12 source, kept so a saved subscription moves to the list above. */
+    const val CLOUD_SUB_URL_12_LEGACY =
+        "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/nodes.txt"
+
     /**
-     * The mirrored list occasionally shrinks to a handful of nodes, so a telegram collector is
-     * merged in to keep the cloud usable.
+     * nodes.zhuhai.uk only publishes a handful of nodes now, so a telegram collector and the site's
+     * extra list are merged in to keep the cloud usable.
      */
     val CLOUD_SUB_EXTRA_URLS_12 = listOf(
         "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/extra_nodes.txt",
@@ -309,10 +315,19 @@ object AppConfig {
     )
 
     fun isBuiltinCloudSubscriptionUrl(url: String): Boolean =
-        url in BUILTIN_CLOUD_SUBSCRIPTION_URLS
+        url in BUILTIN_CLOUD_SUBSCRIPTION_URLS || CloudSourceRegistry.isBuiltinUrl(url)
 
     fun shouldShowCloudSubscription(url: String, cloudEnabled: Boolean): Boolean =
         cloudEnabled || !isBuiltinCloudSubscriptionUrl(url)
+
+    /**
+     * Published cloud source manifest, tried in order. The main branch is the one the maintenance
+     * job commits to; the release branch is the fallback until the file reaches main.
+     */
+    val CLOUD_SOURCE_MANIFEST_URLS = listOf(
+        "$GITHUB_RAW_URL/ssmhdssmhd/MoXiVN/main/cloud_sources.json",
+        "$GITHUB_RAW_URL/ssmhdssmhd/MoXiVN/effective-engine/cloud_sources.json",
+    )
 
     const val DELAY_TEST_URL = "https://www.gstatic.com/generate_204"
     const val DELAY_TEST_URL2 = "https://www.google.com/generate_204"

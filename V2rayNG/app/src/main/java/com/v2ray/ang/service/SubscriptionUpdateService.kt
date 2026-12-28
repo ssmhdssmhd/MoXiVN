@@ -14,7 +14,9 @@ import com.v2ray.ang.enums.NotificationChannelType
 import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.AppLocaleManager
+import com.v2ray.ang.handler.CloudSourceRegistry
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.helper.NotificationHelper
 import com.v2ray.ang.util.LogUtil
@@ -97,6 +99,10 @@ class SubscriptionUpdateService : Service() {
         serviceScope.launch {
             updateSemaphore.withPermit {
                 try {
+                    // Apply a source replacement from the published manifest before downloading, so a
+                    // cloud whose endpoint died keeps updating without a new release.
+                    CloudSourceRegistry.refreshBlocking()
+                    SettingsManager.repointCloudSubscriptionUrls()
                     message.subIds.forEach { subId ->
                         updateSingle(subId, message.forcedUpdate)
                     }

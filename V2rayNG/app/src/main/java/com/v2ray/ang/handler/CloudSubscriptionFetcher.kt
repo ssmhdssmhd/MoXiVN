@@ -38,23 +38,8 @@ object CloudSubscriptionFetcher {
         val failure: Failure,
     )
 
-    /** Built-in clouds in display order; the URLs are shared with the subscription entries. */
-    val sources: List<Source> = listOf(
-        Source(AppConfig.CLOUD_SUB_REMARKS, AppConfig.CLOUD_SUB_URL),
-        Source(AppConfig.CLOUD_SUB_REMARKS_2, AppConfig.CLOUD_SUB_URL_2),
-        Source(AppConfig.CLOUD_SUB_REMARKS_3, AppConfig.CLOUD_SUB_URL_3),
-        Source(AppConfig.CLOUD_SUB_REMARKS_4, AppConfig.CLOUD_SUB_URL_4),
-        Source(AppConfig.CLOUD_SUB_REMARKS_5, AppConfig.CLOUD_SUB_URL_5),
-        Source(AppConfig.CLOUD_SUB_REMARKS_6, AppConfig.CLOUD_SUB_URL_6),
-        Source(AppConfig.CLOUD_SUB_REMARKS_7, AppConfig.CLOUD_SUB_URL_7),
-        Source(AppConfig.CLOUD_SUB_REMARKS_8, AppConfig.CLOUD_SUB_URL_8),
-        Source(AppConfig.CLOUD_SUB_REMARKS_9, AppConfig.CLOUD_SUB_URL_9),
-        Source(AppConfig.CLOUD_SUB_REMARKS_10, AppConfig.CLOUD_SUB_URL_10),
-        Source(AppConfig.CLOUD_SUB_REMARKS_11, AppConfig.CLOUD_SUB_URL_11),
-        Source(AppConfig.CLOUD_SUB_REMARKS_12, AppConfig.CLOUD_SUB_URL_12),
-        Source(AppConfig.CLOUD_SUB_REMARKS_13, AppConfig.CLOUD_SUB_URL_13),
-        Source(AppConfig.CLOUD_SUB_REMARKS_14, AppConfig.CLOUD_SUB_URL_14),
-    )
+    /** Built-in clouds in display order; the URLs come from [CloudSourceRegistry]. */
+    fun sources(): List<Source> = CloudSourceRegistry.clouds().map { Source(it.remarks, it.url) }
 
     private data class Outcome(val fetched: Fetched?, val responded: Boolean)
 
@@ -101,9 +86,16 @@ object CloudSubscriptionFetcher {
         includeDirect: Boolean = true
     ): Fetched? = fetchOutcome(url, timeoutMs, includeDirect).fetched
 
+    /**
+     * Downloads a document that carries no share links, such as the cloud source manifest, through
+     * the same direct, jsDelivr and mirror fallback chain.
+     */
+    fun fetchDocumentBlocking(url: String, timeoutMs: Int = 8000): String? =
+        fetchAnyBlocking(url, timeoutMs)
+
     /** Node count of the extra endpoints that make up a multi-source cloud. */
     private fun countExtraLinks(primaryUrl: String, timeoutMs: Int): Int =
-        AppConfig.cloudSubscriptionExtraUrls(primaryUrl).sumOf { extra ->
+        CloudSourceRegistry.extraUrls(primaryUrl).sumOf { extra ->
             try {
                 countLinks(fetchOutcome(extra, timeoutMs).fetched?.body.orEmpty())
             } catch (cancelled: CancellationException) {
@@ -140,7 +132,7 @@ object CloudSubscriptionFetcher {
         primaryBody: String,
         timeoutMs: Int = 8000
     ): String {
-        val extras = AppConfig.cloudSubscriptionExtraUrls(primaryUrl)
+        val extras = CloudSourceRegistry.extraUrls(primaryUrl)
         val primaryText = normalizeLinks(primaryBody)
         if (extras.isEmpty()) return primaryText.ifEmpty { primaryBody }
         val parts = mutableListOf<String>()

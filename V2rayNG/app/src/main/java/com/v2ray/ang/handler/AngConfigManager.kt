@@ -541,7 +541,7 @@ object AngConfigManager {
 
             // A merged cloud also pulls extra endpoints that the primary ETag does not cover, so it
             // always downloads the full body instead of trusting a 304.
-            val mergedCloud = AppConfig.cloudSubscriptionExtraUrls(url).isNotEmpty()
+            val mergedCloud = CloudSourceRegistry.extraUrls(url).isNotEmpty()
 
             // Ask the panel whether the stored copy is still current before downloading it again.
             if (!mergedCloud) {

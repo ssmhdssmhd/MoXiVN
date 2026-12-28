@@ -44,7 +44,8 @@ object SettingsManager {
         migrateServerListToSubscriptions()
         migrateHysteria2PinSHA256()
         migrateProxyChainProfileList()
-        migrateCloudSubscriptionUrls()
+        CloudSourceRegistry.init()
+        repointCloudSubscriptionUrls()
         migrateDefaultGroupName(context)
         seedBuiltinCloudsOnFirstRun()
         removeEmptyDefaultGroup()
@@ -85,7 +86,7 @@ object SettingsManager {
         MmkvManager.encodeSettings(AppConfig.PREF_CLOUD_FIRST_RUN_SEEDED, true)
 
         val existingUrls = MmkvManager.decodeSubscriptions().map { it.subscription.url }.toSet()
-        val missing = CloudSubscriptionFetcher.sources.filter { it.url !in existingUrls }
+        val missing = CloudSubscriptionFetcher.sources().filter { it.url !in existingUrls }
         if (missing.isEmpty()) {
             return
         }
@@ -598,34 +599,27 @@ object SettingsManager {
     }
 
     /**
-     * Repoints built-in cloud subscriptions whose source URL changed. The subscription id is kept so
-     * the imported nodes and their test results survive.
+     * Points every saved built-in cloud at the URL the registry currently publishes, so a source
+     * replaced in the manifest keeps working without a new release. Idempotent, and the subscription
+     * id is kept so the imported nodes and their test results survive.
      */
-    private fun migrateCloudSubscriptionUrls() {
-        val migrationKey = "cloud_subscription_urls_migrated_v3"
-        if (MmkvManager.decodeSettingsBool(migrationKey, false)) {
-            return
+    fun repointCloudSubscriptionUrls() {
+        MmkvManager.decodeSubscriptions().forEach { sub ->
+            val item = sub.subscription
+            if (!AppConfig.isBuiltinCloudSubscriptionUrl(item.url)) {
+                return@forEach
+            }
+            val currentUrl = CloudSourceRegistry.currentUrl(item.url) ?: return@forEach
+            if (currentUrl == item.url) {
+                return@forEach
+            }
+            item.url = currentUrl
+            // The cached validators belong to the old endpoint.
+            item.etag = null
+            item.lastModified = null
+            MmkvManager.encodeSubscription(sub.guid, item)
+            LogUtil.i(AppConfig.TAG, "Cloud ${item.remarks} repointed to $currentUrl")
         }
-
-        val migrations = mapOf(
-            AppConfig.CLOUD_SUB_URL_10_LEGACY to AppConfig.CLOUD_SUB_URL_10,
-            AppConfig.CLOUD_SUB_URL_13_STANDBY to AppConfig.CLOUD_SUB_URL_13,
-            AppConfig.CLOUD_SUB_URL_14_LEGACY to AppConfig.CLOUD_SUB_URL_14,
-        )
-        migrations.forEach { (legacyUrl, currentUrl) ->
-            MmkvManager.decodeSubscriptions()
-                .filter { it.subscription.url == legacyUrl }
-                .forEach { sub ->
-                    val item = sub.subscription
-                    item.url = currentUrl
-                    // The cached validators belong to the old endpoint.
-                    item.etag = null
-                    item.lastModified = null
-                    MmkvManager.encodeSubscription(sub.guid, item)
-                }
-        }
-
-        MmkvManager.encodeSettings(migrationKey, true)
     }
 
     private fun migrateProxyChainProfileList() {
