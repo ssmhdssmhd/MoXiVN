@@ -183,6 +183,7 @@ fun SettingsScreen(
     var outboundResolveMethod by rememberMmkvString(AppConfig.PREF_OUTBOUND_DOMAIN_RESOLVE_METHOD, AppConfig.DEFAULT_OUTBOUND_DOMAIN_RESOLVE_METHOD)
 
     var isBooted by rememberMmkvBool(AppConfig.PREF_IS_BOOTED, false)
+    var perAppProxyEnabled by rememberMmkvBool(AppConfig.PREF_PER_APP_PROXY, false)
     var delayTestUrl by rememberMmkvString(AppConfig.PREF_DELAY_TEST_URL, "")
     var realPingConcurrency by rememberMmkvString(AppConfig.PREF_REAL_PING_CONCURRENCY, "16")
     var ipApiUrl by rememberMmkvString(AppConfig.PREF_IP_API_URL, "")
@@ -460,6 +461,19 @@ fun SettingsScreen(
                     selectedValue = vpnBypassLan,
                     enabled = isVpn,
                     onSelected = { vpnBypassLan = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_per_app_proxy),
+                    summary = stringResource(R.string.summary_pref_per_app_proxy),
+                    checked = perAppProxyEnabled,
+                    onCheckedChange = { perAppProxyEnabled = it }
+                )
+                SettingsMenuItem(
+                    title = stringResource(R.string.per_app_proxy_settings),
+                    subtitle = stringResource(R.string.per_app_proxy_settings_enable),
+                    onClick = {
+                        startActivity(Intent(this@SettingsActivity, PerAppProxyActivity::class.java))
+                    }
                 )
                 SettingsListItem(
                     title = stringResource(R.string.title_pref_vpn_interface_address),
