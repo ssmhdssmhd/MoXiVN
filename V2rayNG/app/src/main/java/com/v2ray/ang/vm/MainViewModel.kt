@@ -32,6 +32,7 @@ import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
+import com.v2ray.ang.handler.CloudCountry
 import com.v2ray.ang.handler.CloudCountryClassifier
 import com.v2ray.ang.handler.CoreSecurityPolicy
 import com.v2ray.ang.handler.MmkvManager
@@ -78,6 +79,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.regex.PatternSyntaxException
 
 internal fun locateProfileGroupId(subscriptionId: String, groups: List<GroupMapItem>): String? {
@@ -562,13 +564,15 @@ class MainViewModel(
                 initialPageReady.await()
                 delay(32)
                 initAssets()
-                if (isBackgroundWorkPaused()) {
+                val refreshed = if (isBackgroundWorkPaused()) {
                     LogUtil.i(AppConfig.TAG, "Startup subscription refresh skipped: battery saver")
+                    false
                 } else {
                     refreshSubscriptionsAtStartup()
                 }
                 withContext(ioDispatcher) { SubscriptionUpdater.cancelAll(app) }
-                setupGroupTab(forceRefresh = true).join()
+                // A launch that refreshed nothing keeps the caches the first page was built from.
+                setupGroupTab(forceRefresh = refreshed).join()
                 scheduleStartupLatencyTest()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -582,8 +586,8 @@ class MainViewModel(
      * Refreshes user subscriptions once per launch before the latency pass. Disabled and hidden
      * built-in sources are skipped, so shell mode starts without any network request.
      */
-    private suspend fun refreshSubscriptionsAtStartup() {
-        if (isBackgroundWorkPaused()) return
+    private suspend fun refreshSubscriptionsAtStartup(): Boolean {
+        if (isBackgroundWorkPaused()) return false
         val cloudEnabled =
             MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
         val subscriptions = MmkvManager.decodeSubscriptions().filter { cache ->
@@ -591,11 +595,12 @@ class MainViewModel(
                 cache.subscription.url.isNotBlank() &&
                 AppConfig.shouldShowCloudSubscription(cache.subscription.url, cloudEnabled)
         }
-        if (subscriptions.isEmpty()) return
+        if (subscriptions.isEmpty()) return false
 
-        withContext(ioDispatcher) {
+        return withContext(ioDispatcher) {
             // Two parallel fetches roughly halve the startup wait without flooding the network.
             val permits = Semaphore(STARTUP_REFRESH_PARALLELISM)
+            val updated = AtomicInteger()
             coroutineScope {
                 subscriptions.forEach { cache ->
                     launch {
@@ -603,7 +608,9 @@ class MainViewModel(
                             // Stop mid-way if the node gets enabled while the refresh is running.
                             if (isBackgroundWorkPaused()) return@withPermit
                             try {
-                                AngConfigManager.updateConfigViaSub(cache)
+                                if (AngConfigManager.updateConfigViaSub(cache).successCount > 0) {
+                                    updated.incrementAndGet()
+                                }
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (error: Exception) {
@@ -617,6 +624,7 @@ class MainViewModel(
                     }
                 }
             }
+            updated.get() > 0
         }
     }
 
@@ -630,6 +638,21 @@ class MainViewModel(
     }
 
     // ---------- Group & server loading ----------
+    /**
+     * Country chips for the cloud groups: one profile decode per imported node. Called synchronously
+     * only when a country filter is active; otherwise it runs behind the first page.
+     */
+    private fun buildCloudCountries(cloudGroupIds: Set<String>): List<CloudCountry> {
+        if (cloudGroupIds.isEmpty()) return emptyList()
+        val nodeNames = cloudGroupIds
+            .flatMap(MmkvManager::decodeServerList)
+            .mapNotNull { MmkvManager.decodeServerConfig(it)?.remarks }
+        return CloudCountryClassifier.countriesFromNodeNames(
+            nodeNames,
+            app.resources.configuration.locales[0] ?: Locale.getDefault()
+        )
+    }
+
     private suspend fun buildServersCache(guids: List<String>): List<ServersCache> =
         guids.mapNotNull { guid ->
             currentCoroutineContext().ensureActive()
@@ -761,10 +784,15 @@ class MainViewModel(
         return resolved
     }
 
-    private fun radialPreloadOrder(groups: List<GroupMapItem>, selectedIndex: Int): List<String> {
+    private fun radialPreloadOrder(
+        groups: List<GroupMapItem>,
+        selectedIndex: Int,
+        maxDistance: Int
+    ): List<String> {
         if (groups.isEmpty()) return emptyList()
         val result = ArrayList<String>((groups.size - 1).coerceAtLeast(0))
         for (distance in 1 until groups.size) {
+            if (distance > maxDistance) break
             val right = selectedIndex + distance
             val left = selectedIndex - distance
             if (right in groups.indices) result += groups[right].id
@@ -787,21 +815,19 @@ class MainViewModel(
                 val cloudGroupIds = subscriptions
                     .filter { AppConfig.isBuiltinCloudSubscriptionUrl(it.subscription.url) }
                     .mapTo(HashSet()) { it.guid }
-                val cloudCountries = if (cloudGroupIds.isEmpty()) {
-                    emptyList()
+                val activeCountry = uiState.value.selectedCloudCountryCode
+                // The chip list needs one profile decode per cloud node, so it is kept off the
+                // first-page path unless a country filter is active: then the page has to be built
+                // from the validated code before it is shown.
+                val cloudCountries = if (activeCountry.isNotEmpty()) {
+                    buildCloudCountries(cloudGroupIds)
                 } else {
-                    val nodeNames = cloudGroupIds
-                        .flatMap(MmkvManager::decodeServerList)
-                        .mapNotNull { MmkvManager.decodeServerConfig(it)?.remarks }
-                    CloudCountryClassifier.countriesFromNodeNames(
-                        nodeNames,
-                        app.resources.configuration.locales[0] ?: Locale.getDefault()
-                    )
+                    uiState.value.cloudCountries
                 }
-                val selectedCountry = uiState.value.selectedCloudCountryCode
+                val selectedCountry = activeCountry
                     .takeIf { code -> code.isNotEmpty() && cloudCountries.any { it.code == code } }
                     .orEmpty()
-                if (selectedCountry != uiState.value.selectedCloudCountryCode) {
+                if (selectedCountry != activeCountry) {
                     if (!MmkvManager.encodeSettings(AppConfig.PREF_CLOUD_COUNTRY, selectedCountry)) {
                         LogUtil.e(AppConfig.TAG, "Failed to clear unavailable cloud country selection")
                     }
@@ -873,10 +899,22 @@ class MainViewModel(
                 if (!initialPageReady.isCompleted) {
                     initialPageReady.complete(Unit)
                 }
+                if (activeCountry.isEmpty()) {
+                    launch {
+                        try {
+                            val countries = buildCloudCountries(cloudGroupIds)
+                            _uiState.update { it.copy(cloudCountries = countries) }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            LogUtil.e(AppConfig.TAG, "Failed to load cloud country filters", error)
+                        }
+                    }
+                }
 
                 val selectedIndex =
                     groups.indexOfFirst { it.id == selectedGroup }.coerceAtLeast(0)
-                val preloadOrder = radialPreloadOrder(groups, selectedIndex)
+                val preloadOrder = radialPreloadOrder(groups, selectedIndex, PRELOAD_MAX_DISTANCE)
                 preloadJob = viewModelScope.launch(preloadDispatcher) {
                     preloadOrder.forEach { groupId ->
                         ensureActive()
@@ -1723,6 +1761,13 @@ class MainViewModel(
         const val FIRST_RUN_CLOUD_SYNC_DELAY_MS = 2000L
         const val STARTUP_TEST_PARALLEL_GROUPS = 4
         const val STARTUP_REFRESH_PARALLELISM = 2
+
+        /**
+         * Pages the pager keeps composed on either side of the current one. Preloading further would
+         * decode the nodes of every cloud at launch for a page the user cannot reach without first
+         * selecting it, which then loads the group on demand anyway.
+         */
+        const val PRELOAD_MAX_DISTANCE = 1
 
         /** One refresh + latency pass per process; recreating the activity must not repeat it. */
         @Volatile
