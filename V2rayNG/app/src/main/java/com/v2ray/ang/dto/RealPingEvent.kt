@@ -2,8 +2,8 @@ package com.v2ray.ang.dto
 
 sealed class RealPingEvent {
 
-    /** Periodic progress update while the batch is still running. */
-    data class Progress(val text: String) : RealPingEvent()
+    /** Progress of one batch: nodes finished so far, and the size of that batch. */
+    data class Progress(val done: Int, val total: Int) : RealPingEvent()
 
     /** A single server result is available. */
     data class Result(val guid: String, val delayMillis: Long) : RealPingEvent()

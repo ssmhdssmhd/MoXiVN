@@ -56,14 +56,12 @@ class RealPingWorkerService(
     private val dispatcher = Executors.newFixedThreadPool(if (onlyTcp) concurrency * 2 else concurrency).asCoroutineDispatcher()
     private val scope = CoroutineScope(job + dispatcher + CoroutineName("RealPingBatchWorker"))
 
-    private val runningCount = AtomicInteger(0)
     private val totalCount = AtomicInteger(0)
 
     fun start() {
         val jobs = guids.map { guid ->
             totalCount.incrementAndGet()
             scope.launch {
-                runningCount.incrementAndGet()
                 try {
                     val result = if (onlyTcp) startTcping(guid) else startRealPing(guid)
                     if (scope.isActive) {
@@ -72,10 +70,9 @@ class RealPingWorkerService(
                 } catch (_: Throwable) {
                     // ignore
                 } finally {
-                    val count = totalCount.decrementAndGet()
-                    val left = runningCount.decrementAndGet()
+                    val remaining = totalCount.decrementAndGet()
                     if (scope.isActive) {
-                        onEvent(RealPingEvent.Progress("$left / $count"))
+                        onEvent(RealPingEvent.Progress(guids.size - remaining, guids.size))
                     }
                 }
             }

@@ -204,9 +204,10 @@ class SubscriptionUpdateService : Service() {
     private fun handleWorkerEvent(event: RealPingEvent, remarks: String, onWorkerDone: () -> Unit) {
         when (event) {
             is RealPingEvent.Progress -> {
+                val progressText = "${event.done} / ${event.total}"
                 val notificationText = getString(
                     R.string.subscription_update_progress,
-                    event.text,
+                    progressText,
                     remarks
                 )
                 showNotification(
@@ -214,7 +215,7 @@ class SubscriptionUpdateService : Service() {
                     titleResId = R.string.title_real_ping_all_server,
                     content = notificationText
                 )
-                LogUtil.i(AppConfig.TAG, "SubscriptionUpdateService: ${event.text} in $remarks")
+                LogUtil.i(AppConfig.TAG, "SubscriptionUpdateService: $progressText in $remarks")
             }
 
             is RealPingEvent.Result -> {
