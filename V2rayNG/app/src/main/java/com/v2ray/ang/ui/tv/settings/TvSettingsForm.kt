@@ -36,6 +36,7 @@ internal fun TvSettingsRows.TvSettingsForm(
     var fragmentSettingsExpanded by rememberSaveable { mutableStateOf(false) }
     var observatorySettingsExpanded by rememberSaveable { mutableStateOf(false) }
     var advancedSettingsExpanded by rememberSaveable { mutableStateOf(true) }
+    var apiSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var modeSettingsExpanded by rememberSaveable { mutableStateOf(true) }
 
     var localDns by rememberMmkvBool(AppConfig.PREF_LOCAL_DNS_ENABLED, false)
@@ -106,6 +107,7 @@ internal fun TvSettingsRows.TvSettingsForm(
     var delayTestUrl by rememberMmkvString(AppConfig.PREF_DELAY_TEST_URL, "")
     var realPingConcurrency by rememberMmkvString(AppConfig.PREF_REAL_PING_CONCURRENCY, "16")
     var ipApiUrl by rememberMmkvString(AppConfig.PREF_IP_API_URL, "")
+    var builtinCloudEnabled by rememberMmkvBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
 
     val isVpn = mode == VPN
     val hevTunEnabled = isVpn && useHevTun
@@ -559,6 +561,25 @@ internal fun TvSettingsRows.TvSettingsForm(
     }
 
     GroupHeader(
+        title = stringResource(R.string.title_api_settings),
+        expanded = apiSettingsExpanded,
+        onExpandedChange = { apiSettingsExpanded = it }
+    )
+    if (apiSettingsExpanded) {
+        SwitchRow(
+            title = stringResource(R.string.title_pref_enable_builtin_cloud),
+            summary = stringResource(R.string.summary_pref_enable_builtin_cloud),
+            checked = builtinCloudEnabled,
+            onCheckedChange = { builtinCloudEnabled = it }
+        )
+        EditRow(
+            title = stringResource(R.string.title_pref_ip_api_url),
+            value = ipApiUrl,
+            onValueChanged = { ipApiUrl = it }
+        )
+    }
+
+    GroupHeader(
         title = stringResource(R.string.title_advanced),
         expanded = advancedSettingsExpanded,
         onExpandedChange = { advancedSettingsExpanded = it }
@@ -587,11 +608,6 @@ internal fun TvSettingsRows.TvSettingsForm(
             value = realPingConcurrency,
             keyboardNumber = true,
             onValueChanged = { realPingConcurrency = it }
-        )
-        EditRow(
-            title = stringResource(R.string.title_pref_ip_api_url),
-            value = ipApiUrl,
-            onValueChanged = { ipApiUrl = it }
         )
     }
 

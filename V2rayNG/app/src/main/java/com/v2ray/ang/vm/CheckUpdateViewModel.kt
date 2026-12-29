@@ -19,8 +19,10 @@ import kotlinx.coroutines.launch
 
 class CheckUpdateViewModel(application: Application) : BaseViewModel(application) {
 
+    // This fork ships every new build as a pre-release, so pre-releases must be checked by default;
+    // otherwise /releases/latest keeps pointing at the old stable build and no update is found.
     private val _checkPreRelease = MutableStateFlow(
-        MmkvManager.decodeSettingsBool(AppConfig.PREF_CHECK_UPDATE_PRE_RELEASE, false)
+        MmkvManager.decodeSettingsBool(AppConfig.PREF_CHECK_UPDATE_PRE_RELEASE, true)
     )
     val checkPreRelease: StateFlow<Boolean> = _checkPreRelease.asStateFlow()
 

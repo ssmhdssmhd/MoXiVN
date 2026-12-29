@@ -24,50 +24,36 @@ import java.io.File
 
 object UpdateCheckerManager {
     suspend fun checkForUpdate(includePreRelease: Boolean = false): CheckUpdateResult = withContext(Dispatchers.IO) {
-        val url = if (includePreRelease) {
-            AppConfig.APP_API_URL
-        } else {
-            AppConfig.APP_API_URL.concatUrl("latest")
-        }
-
         val proxyUsername = SettingsManager.getSocksUsername()
         val proxyPassword = SettingsManager.getSocksPassword()
         val httpPort = SettingsManager.getHttpPort()
-        val candidates = listOf(url) + AppConfig.GITHUB_MIRRORS.map { "$it$url" }
 
-        var response: String? = null
-        for (candidate in candidates) {
-            response = HttpUtil.getUrlContent(UrlContentRequest(url = candidate, timeout = 6000))
-            if (!response.isNullOrEmpty()) break
-        }
-        if (response.isNullOrEmpty()) {
-            // When the VPN is on, local traffic may only be reachable through the app's proxy port.
-            for (candidate in candidates) {
-                response = HttpUtil.getUrlContent(
-                    UrlContentRequest(
-                        url = candidate,
-                        timeout = 6000,
-                        httpPort = httpPort,
-                        proxyUsername = proxyUsername,
-                        proxyPassword = proxyPassword
-                    )
-                )
-                if (!response.isNullOrEmpty()) break
-            }
-        }
-        if (response.isNullOrEmpty()) {
-            throw IllegalStateException("Failed to get response")
-        }
-
-        val latestRelease = if (includePreRelease) {
-            JsonUtil.fromJsonSafe(response, Array<GitHubRelease>::class.java)
-                ?.firstOrNull()
-                ?: throw IllegalStateException("No pre-release found")
+        // /releases/latest excludes pre-releases and answers 404 while the repository has no stable
+        // release, so fall back to the release list and take the newest version from it.
+        val stableRelease = if (includePreRelease) {
+            null
         } else {
-            JsonUtil.fromJsonSafe(response, GitHubRelease::class.java)
+            fetchReleaseJson(
+                AppConfig.APP_API_URL.concatUrl("latest"),
+                httpPort,
+                proxyUsername,
+                proxyPassword
+            )?.let { JsonUtil.fromJsonSafe(it, GitHubRelease::class.java) }
         }
-        if (latestRelease == null) {
-            return@withContext CheckUpdateResult(hasUpdate = false)
+
+        val latestRelease = stableRelease ?: run {
+            val listJson = fetchReleaseJson(
+                AppConfig.APP_API_URL,
+                httpPort,
+                proxyUsername,
+                proxyPassword
+            ) ?: throw IllegalStateException("Failed to get response")
+            val releases = JsonUtil.fromJsonSafe(listJson, Array<GitHubRelease>::class.java)
+                ?.filter { it.tagName.isNotBlank() }
+                .orEmpty()
+            releases.maxWithOrNull { first, second ->
+                compareVersions(first.tagName.removePrefix("v"), second.tagName.removePrefix("v"))
+            } ?: return@withContext CheckUpdateResult(hasUpdate = false)
         }
 
         val latestVersion = latestRelease.tagName.removePrefix("v")
@@ -88,6 +74,38 @@ object UpdateCheckerManager {
         } else {
             CheckUpdateResult(hasUpdate = false)
         }
+    }
+
+    /**
+     * Fetches a release API document directly and through the configured mirrors.
+     *
+     * @return The response body, or null when every candidate failed.
+     */
+    private suspend fun fetchReleaseJson(
+        url: String,
+        httpPort: Int,
+        proxyUsername: String?,
+        proxyPassword: String?
+    ): String? {
+        val candidates = listOf(url) + AppConfig.GITHUB_MIRRORS.map { "$it$url" }
+        for (candidate in candidates) {
+            val response = HttpUtil.getUrlContent(UrlContentRequest(url = candidate, timeout = 6000))
+            if (!response.isNullOrEmpty()) return response
+        }
+        // When the VPN is on, local traffic may only be reachable through the app's proxy port.
+        for (candidate in candidates) {
+            val response = HttpUtil.getUrlContent(
+                UrlContentRequest(
+                    url = candidate,
+                    timeout = 6000,
+                    httpPort = httpPort,
+                    proxyUsername = proxyUsername,
+                    proxyPassword = proxyPassword
+                )
+            )
+            if (!response.isNullOrEmpty()) return response
+        }
+        return null
     }
 
     private fun compareVersions(version1: String, version2: String): Int {

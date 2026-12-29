@@ -92,6 +92,22 @@ private fun TvSubscriptionMetadata(group: SubscriptionItem) {
             Text(stringResource(R.string.sub_info_traffic, usage.used.toTrafficString(), total),
                 Modifier.weight(1f), color = color, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        val healthText = when {
+            group.lastUpdateDurationMs <= 0L -> ""
+            group.lastUpdateSucceeded -> stringResource(
+                R.string.sub_health_ok, group.lastUpdateConfigCount, group.lastUpdateDurationMs
+            )
+
+            else -> stringResource(R.string.sub_health_failed)
+        }
+        if (healthText.isNotEmpty()) {
+            Text(
+                healthText,
+                color = if (group.lastUpdateSucceeded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                style = style,
+                maxLines = 1,
+            )
+        }
         Text(timestamp, color = color, style = style, maxLines = 1)
     }
 }

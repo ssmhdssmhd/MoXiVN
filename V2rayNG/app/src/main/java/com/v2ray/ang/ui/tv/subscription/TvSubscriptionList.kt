@@ -39,8 +39,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.SubscriptionCache
+import com.v2ray.ang.handler.MmkvManager.rememberMmkvBool
 import com.v2ray.ang.ui.tv.compose.DpadReorderItem
 import com.v2ray.ang.ui.tv.compose.TvActionDialog
 import com.v2ray.ang.ui.tv.compose.TvDeleteConfirmDialog
@@ -77,7 +79,11 @@ internal fun TvSubscriptionList(
     getUpdatableSubscriptions: () -> List<SubscriptionCache>, onSetUpdateOption: (String, Boolean) -> Unit,
     onUpdateMore: (List<String>) -> Unit
 ) {
-    val groups by subscriptions.subsFlow.collectAsStateWithLifecycle()
+    val allGroups by subscriptions.subsFlow.collectAsStateWithLifecycle()
+    val builtinCloudEnabled by rememberMmkvBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
+    val groups = allGroups.filter { group ->
+        AppConfig.shouldShowCloudSubscription(group.subscription.url, builtinCloudEnabled)
+    }
     val bitmap by subscriptions.qrCode.collectAsStateWithLifecycle()
     val ids = remember(groups) { groups.map { it.guid } }
     val toolbar = remember { toolbarControls.associateWith { FocusRequester() } }

@@ -1,12 +1,20 @@
 package com.v2ray.ang.ui.tv.main
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -113,6 +122,7 @@ internal fun TvMainScreen(
     }
 
     var showSearch by rememberSaveable { mutableStateOf(uiState.searchQuery.isNotEmpty()) }
+    var showCloudCountryMenu by rememberSaveable { mutableStateOf(false) }
     fun closeSearch() {
         onAction(MainAction.Search(""))
         showSearch = false
@@ -231,6 +241,44 @@ internal fun TvMainScreen(
                                 onMoveUp = { topBarFocus.start.requestFocus() },
                                 onSelectGroup = { onAction(MainAction.SelectGroup(it)) }
                             )
+                        }
+                        if (selectedGroup.id in uiState.cloudGroupIds && uiState.cloudCountries.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                Box {
+                                    val selectedCountry = uiState.cloudCountries
+                                        .firstOrNull { it.code == uiState.selectedCloudCountryCode }
+                                    TextButton(onClick = { showCloudCountryMenu = true }) {
+                                        Text(
+                                            "${stringResource(R.string.cloud_country_filter)}: " +
+                                                (selectedCountry?.name ?: stringResource(R.string.cloud_country_all))
+                                        )
+                                    }
+                                    DropdownMenu(
+                                        expanded = showCloudCountryMenu,
+                                        onDismissRequest = { showCloudCountryMenu = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.cloud_country_all)) },
+                                            onClick = {
+                                                showCloudCountryMenu = false
+                                                mainViewModel.selectCloudCountry("")
+                                            }
+                                        )
+                                        uiState.cloudCountries.forEach { country ->
+                                            DropdownMenuItem(
+                                                text = { Text(country.name) },
+                                                onClick = {
+                                                    showCloudCountryMenu = false
+                                                    mainViewModel.selectCloudCountry(country.code)
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                         groupScrollStates.SaveableStateProvider(selectedGroup.id) {
                             TvProfileGroup(

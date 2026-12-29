@@ -6,6 +6,10 @@ on:
       release_tag:
         required: false
         type: string
+      prerelease:
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -141,5 +145,6 @@ jobs:
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
           name: 沫兮 VN ${{ inputs.release_tag || github.ref_name }}
+          prerelease: ${{ inputs.prerelease || false }}
           files: release/*.apk
           generate_release_notes: true

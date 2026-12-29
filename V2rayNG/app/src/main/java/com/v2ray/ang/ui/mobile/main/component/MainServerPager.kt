@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.mobile.main.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.LocateTarget
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -58,6 +60,7 @@ import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.extension.nullIfBlank
 import com.v2ray.ang.handler.AngConfigManager
+import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.mobile.compose.ReorderableGridItem
 import com.v2ray.ang.ui.mobile.compose.ReorderableListItem
 import com.v2ray.ang.ui.mobile.compose.LuxeTokens
@@ -65,6 +68,7 @@ import com.v2ray.ang.ui.mobile.compose.colorConfigType
 import com.v2ray.ang.ui.mobile.compose.colorPing
 import com.v2ray.ang.ui.mobile.compose.colorPingRed
 import com.v2ray.ang.ui.mobile.compose.liquidGlass
+import com.v2ray.ang.ui.mobile.compose.rememberLayout2
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.vm.MainViewModel
@@ -73,6 +77,12 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.math.abs
 
+/**
+ * Virtual group id holding the aggregated matches of a search across every subscription. It is not
+ * a subscription GUID, so it never collides with a stored group.
+ */
+internal const val SEARCH_RESULTS_GROUP_ID = "__search_results__"
+
 internal data class ServerRowUiModel(
     val guid: String,
     val profile: ProfileItem,
@@ -80,7 +90,12 @@ internal data class ServerRowUiModel(
     val statistics: String,
     val typeDescription: String,
     val testDelayMillis: Long,
+    val testSpeedBytesPerSecond: Long = 0L,
     val subscriptionBadge: String,
+    /** Full subscription name, shown only in the aggregated "all" group to tell the clouds apart. */
+    val sourceLabel: String = "",
+    /** The subscription is only reachable through the local proxy, so this node is relayed. */
+    val relayRequired: Boolean = false,
 )
 
 internal data class ServerGroupUiState(
@@ -106,6 +121,7 @@ internal data class ServerGroupUiState(
 internal fun buildServerRowUiModel(
     server: ServersCache,
     subscriptionRemarks: String,
+    relayRequired: Boolean = false,
 ): ServerRowUiModel {
     val profile = server.profile
     return ServerRowUiModel(
@@ -116,7 +132,10 @@ internal fun buildServerRowUiModel(
             ?: AngConfigManager.generateDescription(profile),
         typeDescription = serverProtocolDescription(profile),
         testDelayMillis = server.testDelayMillis,
+        testSpeedBytesPerSecond = server.testSpeedBytesPerSecond,
         subscriptionBadge = subscriptionRemarks.firstOrNull()?.toString().orEmpty(),
+        sourceLabel = subscriptionRemarks,
+        relayRequired = relayRequired,
     )
 }
 
@@ -383,29 +402,59 @@ private fun ServerListItem(
     doubleColumnDisplay: Boolean,
     actions: ServerRowActions
 ) {
-    val testResult = if (row.testDelayMillis == 0L) {
+    val testResult = when {
+        row.testDelayMillis == 0L -> ""
+        row.testDelayMillis < 0L -> stringResource(R.string.server_test_failed)
+        else -> stringResource(R.string.server_test_delay_value, row.testDelayMillis)
+    }
+    val speedResult = if (row.testSpeedBytesPerSecond <= 0L) {
         ""
     } else {
-        stringResource(R.string.server_test_delay_value, row.testDelayMillis)
+        stringResource(
+            R.string.server_test_speed_value,
+            row.testSpeedBytesPerSecond / 1024f / 1024f
+        )
     }
+    val testSummary = listOf(testResult, speedResult)
+        .filter { it.isNotEmpty() }
+        .joinToString("  ·  ")
     val selectedStateDescription = if (isSelected) {
         stringResource(R.string.acc_selected_server)
     } else {
         null
     }
     val accent = LuxeTokens.accentFor(row.guid)
-    Row(
-        modifier = Modifier
+    // "布局 2" keeps the same content but draws a flat card instead of the glass one.
+    val cardLayout = rememberLayout2()
+    val shape = RoundedCornerShape(20.dp)
+    val containerModifier = if (cardLayout) {
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 5.dp)
+            .clip(shape)
+            .background(
+                if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+            )
+            .then(
+                if (isSelected) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, shape)
+                else Modifier
+            )
+    } else {
+        Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .liquidGlass(
-                shape = RoundedCornerShape(20.dp),
+                shape = shape,
                 tint = if (isSelected) MaterialTheme.colorScheme.primaryContainer
                 else MaterialTheme.colorScheme.surface,
                 tintAlpha = if (isSelected) 0.55f else 0.50f,
                 shadowElevation = if (isSelected) 10.dp else 4.dp,
                 glow = if (isSelected) accent else null
             )
+    }
+    Row(
+        modifier = containerModifier
             .height(IntrinsicSize.Min)
             .semantics {
                 if (selectedStateDescription != null) {
@@ -414,33 +463,57 @@ private fun ServerListItem(
             }
             .clickable { actions.select(row.guid) }
     ) {
-        // A jewel-toned spine, one accent per server, so the list glows with varied colours.
-        Box(
-            Modifier
-                .width(10.dp)
-                .fillMaxHeight(),
-            contentAlignment = Alignment.Center
-        ) {
+        if (cardLayout) {
+            // Layout 2: a rounded protocol tile, matching the card style of the reference app.
             Box(
                 Modifier
-                    .width(if (isSelected) 4.dp else 3.dp)
-                    .fillMaxHeight(if (isSelected) 0.62f else 0.42f)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                accent.copy(alpha = if (isSelected) 1f else 0.45f),
-                                accent.copy(alpha = if (isSelected) 0.35f else 0.10f)
+                    .padding(start = 12.dp, top = 12.dp, bottom = 12.dp)
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(accent.copy(alpha = if (isSelected) 0.34f else 0.20f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    row.typeDescription.take(2).uppercase().ifBlank { "·" },
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = accent
+                )
+            }
+        } else {
+            // A jewel-toned spine, one accent per server, so the list glows with varied colours.
+            Box(
+                Modifier
+                    .width(10.dp)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier
+                        .width(if (isSelected) 4.dp else 3.dp)
+                        .fillMaxHeight(if (isSelected) 0.62f else 0.42f)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    accent.copy(alpha = if (isSelected) 1f else 0.45f),
+                                    accent.copy(alpha = if (isSelected) 0.35f else 0.10f)
+                                )
                             )
                         )
-                    )
-            )
+                )
+            }
         }
 
         Column(
             Modifier
                 .weight(1f)
-                .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+                .padding(
+                    start = if (cardLayout) 12.dp else 8.dp,
+                    end = 12.dp,
+                    top = 8.dp,
+                    bottom = 8.dp
+                )
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(row.remarks, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -478,7 +551,34 @@ private fun ServerListItem(
             }
             Spacer(modifier = Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (row.subscriptionBadge.isNotBlank()) {
+                if (row.sourceLabel.isNotBlank()) {
+                    Text(
+                        row.sourceLabel,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    if (row.relayRequired) {
+                        Text(
+                            stringResource(R.string.badge_relay),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f))
+                                .padding(horizontal = 5.dp, vertical = 1.dp),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
+                } else if (row.subscriptionBadge.isNotBlank()) {
                     Box(
                         Modifier
                             .size(24.dp)
@@ -509,7 +609,7 @@ private fun ServerListItem(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    testResult,
+                    testSummary,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (row.testDelayMillis < 0L) colorPingRed else colorPing,
                     maxLines = 1,

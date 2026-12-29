@@ -36,17 +36,33 @@ class MainTestRequestsTest {
     }
 
     @Test
-    fun bulkCancellationAndReplacementRejectLateCompletionEvenInTheSameGroup() {
+    fun parallelBulkTestsTrackEachGroupIndependently() {
         val requests = MainTestRequests()
-        val cancelled = requests.beginBulk("group")
-        requests.cancelBulk()
-        assertNull(requests.completeBulk(cancelled.id))
-        val replaced = requests.beginBulk("group")
-        val current = requests.beginBulk("group")
-        assertNull(requests.completeBulk(replaced.id))
-        assertEquals(current, requests.bulk)
-        assertEquals(current, requests.completeBulk(current.id))
-        assertNull(requests.completeBulk(current.id))
+        val first = requests.beginBulk("group-a")
+        val second = requests.beginBulk("group-b")
+        assertTrue(requests.isTesting)
+        assertEquals(first, requests.activeBulk(first.id))
+        assertEquals(second, requests.activeBulk(second.id))
+
+        // Finishing one group must leave the other parallel batch running.
+        assertEquals(first, requests.completeBulk(first.id))
+        assertNull(requests.activeBulk(first.id))
+        assertNull(requests.completeBulk(first.id))
+        assertTrue(requests.isTesting)
+
+        assertEquals(second, requests.completeBulk(second.id))
+        assertNull(requests.completeBulk(second.id))
+        assertFalse(requests.isTesting)
+    }
+
+    @Test
+    fun cancellingAllBulksRejectsLateCompletions() {
+        val requests = MainTestRequests()
+        val first = requests.beginBulk("group-a")
+        val second = requests.beginBulk("")
+        requests.cancelBulks()
+        assertNull(requests.completeBulk(first.id))
+        assertNull(requests.completeBulk(second.id))
         assertFalse(requests.isTesting)
     }
 
