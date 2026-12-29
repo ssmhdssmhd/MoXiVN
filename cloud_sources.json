@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "updated": "2026-12-29",
+  "clouds": [
+    {
+      "remarks": "云端 1",
+      "url": "https://asfn.awafuns.cn/api/nodes.json",
+      "extra": [],
+      "previous": []
+    },
+    {
+      "remarks": "云端 2",
+      "url": "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/v2ray.txt",
+      "extra": [],
+      "previous": []
+    },
+    {
+      "remarks": "云端 3",
+      "url": "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt",
+      "extra": [],
+      "previous": []
+    },
+    {
+      "remarks": "云端 4",
+      "url": "https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.txt",
+      "extra": [],
+      "previous": []
+    },
+    {
+      "remarks": "云端 5",
+      "url": "https://raw.githubusercontent.com/mfuu/FreeProxies/main/sub",
+      "extra": [],
+      "previous": []
+    },
+    {
+      "remarks": "云端 6",
+      "url": "https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub",
+      "extra": [],
+      "previous": []
+    },
+    {
+      "remarks": "云端 7",
+      "url": "https://shadows-back.pages.dev/all",
+      "extra": [],
+      "previous": []
+    },
+    {
+      "remarks": "云端 8",
+      "url": "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt",
+      "extra": [],
+      "previous": []
+    },
+    {
+      "remarks": "云端 9",
+      "url": "https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/normal/patterniha-Free-Configs.txt",
+      "extra": [
+        "https://raw.githubusercontent.com/ts-sf/fly/main/v2"
+      ],
+      "previous": []
+    },
+    {
+      "remarks": "云端 10",
+      "url": "https://proxypool.link/sip002/sub",
+      "extra": [
+        "https://proxypool.link/vmess/sub",
+        "https://proxypool.link/trojan/sub",
+        "https://raw.githubusercontent.com/snakem982/proxypool/main/source/v2ray-2.txt"
+      ],
+      "previous": [
+        "https://raw.githubusercontent.com/snakem982/proxypool/main/source/v2ray-2.txt"
+      ]
+    },
+    {
+      "remarks": "云端 11",
+      "url": "https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/sub/sub_merge.txt",
+      "extra": [],
+      "previous": []
+    },
+    {
+      "remarks": "云端 12",
+      "url": "https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/server.txt",
+      "extra": [
+        "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/extra_nodes.txt",
+        "https://raw.githubusercontent.com/Kwinshadow/TelegramV2rayCollector/main/sublinks/mix.txt"
+      ],
+      "previous": [
+        "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/nodes.txt"
+      ]
+    },
+    {
+      "remarks": "云端 13",
+      "url": "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt",
+      "extra": [
+        "https://nodesfree.github.io/v2raynode/v2ray.txt"
+      ],
+      "previous": [
+        "https://nodesfree.github.io/v2raynode/v2ray.txt"
+      ]
+    },
+    {
+      "remarks": "云端 14",
+      "url": "https://raw.githubusercontent.com/MhdiTaheri/V2rayCollector/main/sub/mix",
+      "extra": [],
+      "previous": [
+        "https://clashgithub.com/"
+      ]
+    }
+  ],
+  "candidates": [
+    "https://raw.githubusercontent.com/MhdiTaheri/V2rayCollector/main/sub/mix",
+    "https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/main/server.txt",
+    "https://raw.githubusercontent.com/ts-sf/fly/main/v2",
+    "https://raw.githubusercontent.com/Kwinshadow/TelegramV2rayCollector/main/sublinks/mix.txt",
+    "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt",
+    "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/v2ray.txt",
+    "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt",
+    "https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.txt",
+    "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_BASE64.txt"
+  ]
+}
