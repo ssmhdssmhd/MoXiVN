@@ -106,14 +106,16 @@ fun SettingsScreen(
     val scrollState = rememberScrollState()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val systemVpnSettingsAvailable by viewModel.systemVpnSettingsAvailable.collectAsStateWithLifecycle()
-    var uiSettingsExpanded by rememberSaveable { mutableStateOf(true) }
-    var vpnSettingsExpanded by rememberSaveable { mutableStateOf(true) }
-    var coreSettingsExpanded by rememberSaveable { mutableStateOf(true) }
+    // Every group starts collapsed: the page has grew to dozens of rows and the headers keep it
+    // scannable, while the same group still opens on the tab the user left it on.
+    var uiSettingsExpanded by rememberSaveable { mutableStateOf(false) }
+    var vpnSettingsExpanded by rememberSaveable { mutableStateOf(false) }
+    var coreSettingsExpanded by rememberSaveable { mutableStateOf(false) }
     var coreTuningExpanded by rememberSaveable { mutableStateOf(false) }
-    var advancedSettingsExpanded by rememberSaveable { mutableStateOf(true) }
-    var testSettingsExpanded by rememberSaveable { mutableStateOf(true) }
-    var apiSettingsExpanded by rememberSaveable { mutableStateOf(true) }
-    var modeSettingsExpanded by rememberSaveable { mutableStateOf(true) }
+    var advancedSettingsExpanded by rememberSaveable { mutableStateOf(false) }
+    var testSettingsExpanded by rememberSaveable { mutableStateOf(false) }
+    var apiSettingsExpanded by rememberSaveable { mutableStateOf(false) }
+    var modeSettingsExpanded by rememberSaveable { mutableStateOf(false) }
 
     var localDns by rememberMmkvBool(AppConfig.PREF_LOCAL_DNS_ENABLED, false)
     var fakeDns by rememberMmkvBool(AppConfig.PREF_FAKE_DNS_ENABLED, false)
@@ -472,7 +474,9 @@ fun SettingsScreen(
                     title = stringResource(R.string.per_app_proxy_settings),
                     subtitle = stringResource(R.string.per_app_proxy_settings_enable),
                     onClick = {
-                        startActivity(Intent(this@SettingsActivity, PerAppProxyActivity::class.java))
+                        context.startActivity(
+                            Intent(context, PerAppProxyActivity::class.java)
+                        )
                     }
                 )
                 SettingsListItem(
