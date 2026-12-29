@@ -19,7 +19,9 @@ jobs:
           fetch-depth: '0'
 
       - name: Probe cloud sources
+        shell: bash
         run: |
+          set -euo pipefail
           python3 scripts/check_clouds.py | tee cloud-report.txt
           {
             echo "## 云端源巡检"
