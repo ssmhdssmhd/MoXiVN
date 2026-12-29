@@ -1494,9 +1494,13 @@ class MainViewModel(
         val isStartupGroup = autoTestGroupIds.remove(request.groupId)
         withContext(ioDispatcher) {
             cacheMutex.withLock { groupDataCache.remove(request.groupId) }
-            // Manual and startup tests both sort, so the fastest server always ends up on top.
             sortByTestResultsForSub(request.groupId)
-            updateGroupUi(request.groupId, loadGroup(request.groupId, forceRefresh = true))
+            // The aggregated group holds every imported node and its rows were already re-ordered
+            // from the streamed results, so re-decoding thousands of profiles here would only freeze
+            // the list again after the run.
+            if (request.groupId.isNotEmpty()) {
+                updateGroupUi(request.groupId, loadGroup(request.groupId, forceRefresh = true))
+            }
             autoSwitchToFastestIfNeeded(request.groupId)
         }
         if (isStartupGroup) {

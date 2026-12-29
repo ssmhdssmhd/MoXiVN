@@ -131,17 +131,29 @@ class CoreTestService : Service() {
             lastProgressAtMs = 0L
             progressByWorker.clear()
             // A cloud-wide run holds thousands of servers; several batches probe in parallel so the
-            // aggregated group finishes in a fraction of one serial pass.
-            val batchSize = (guidsList.size + PARALLEL_BATCHES - 1) / PARALLEL_BATCHES
-            val batches = if (guidsList.size >= PARALLEL_BATCH_MIN_SIZE) {
+            // aggregated group finishes in a fraction of one serial pass. The largest runs are split
+            // further and get twice the configured probe budget, because a fixed four-way split of
+            // every imported cloud would still take many minutes.
+            val batchCount = when {
+                guidsList.size >= HUGE_RUN_MIN_SIZE -> HUGE_RUN_BATCHES
+                guidsList.size >= PARALLEL_BATCH_MIN_SIZE -> PARALLEL_BATCHES
+                else -> 1
+            }
+            val batchSize = (guidsList.size + batchCount - 1) / batchCount
+            val batches = if (batchCount > 1) {
                 guidsList.chunked(batchSize.coerceAtLeast(1))
             } else {
                 listOf(guidsList)
             }
-            // Split the configured concurrency across the batches instead of multiplying it, so four
-            // batches do not start four times as many native probes on one device.
-            val perBatchConcurrency =
-                (SettingsManager.getRealPingConcurrency() / batches.size).coerceAtLeast(4)
+            val configuredConcurrency = SettingsManager.getRealPingConcurrency()
+            // Split the budget across the batches instead of multiplying it per batch, so several
+            // batches do not start as many native probes each on one device.
+            val probeBudget = if (guidsList.size >= HUGE_RUN_MIN_SIZE) {
+                (configuredConcurrency * 2).coerceAtMost(MAX_RUN_CONCURRENCY)
+            } else {
+                configuredConcurrency
+            }
+            val perBatchConcurrency = (probeBudget / batches.size).coerceAtLeast(4)
             batches.forEach { batch ->
                 lateinit var worker: RealPingWorkerService
                 worker = RealPingWorkerService(
@@ -251,6 +263,11 @@ class CoreTestService : Service() {
         /** Batches to probe in parallel once a run spans more than [PARALLEL_BATCH_MIN_SIZE] nodes. */
         const val PARALLEL_BATCHES = 4
         const val PARALLEL_BATCH_MIN_SIZE = 400
+
+        /** The aggregated group can hold every imported node, so large runs are split further. */
+        const val HUGE_RUN_BATCHES = 8
+        const val HUGE_RUN_MIN_SIZE = 2000
+        const val MAX_RUN_CONCURRENCY = 64
 
         /** Minimum gap between two progress updates shown in the UI and the notification. */
         const val PROGRESS_THROTTLE_MS = 200L
