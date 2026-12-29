@@ -193,6 +193,8 @@
     <string name="cloud_country_filter">国家</string>
     <string name="cloud_country_all">全部国家</string>
     <string name="title_core_settings">核心设置</string>
+    <string name="title_core_engine">内核</string>
+    <string name="summary_core_engine">当前仅 Xray 可用，sing-box 内核正在开发中。</string>
     <string name="title_vpn_settings">VPN 设置</string>
     <string name="title_pref_per_app_proxy">分应用代理</string>
     <string name="summary_pref_per_app_proxy">常规：勾选的应用使用代理，未勾选的应用直连；\n绕行模式：勾选的应用直连，未勾选的应用使用代理。\n菜单中可自动选择需要使用代理的应用。</string>

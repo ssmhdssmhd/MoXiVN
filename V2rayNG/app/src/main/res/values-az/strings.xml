@@ -193,6 +193,8 @@
     <string name="cloud_country_filter">Ölkə</string>
     <string name="cloud_country_all">Bütün ölkələr</string>
     <string name="title_core_settings">Nüvə Tənzimləmələri</string>
+    <string name="title_core_engine">Nüvə</string>
+    <string name="summary_core_engine">Hazırda yalnız Xray mövcuddur; sing-box nüvəsi hazırlanır.</string>
     <string name="title_vpn_settings">VPN Tənzimləmələri</string>
     <string name="title_pref_per_app_proxy">Tətbiq üzrə proksi</string>
     <string name="summary_pref_per_app_proxy">Ümumi: seçilmiş tətbiqlər proksidən istifadə edir, seçilməyənlər birbaşa qoşulur;\nYayınma rejimi: seçilmiş tətbiqlər birbaşa qoşulur, seçilməyənlər proksidən istifadə edir.\nProksi istifadə etməli olan tətbiqlərin avtomatik seçilməsi seçimi menyudadır.</string>

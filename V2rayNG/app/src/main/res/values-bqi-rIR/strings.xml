@@ -193,6 +193,8 @@
     <string name="cloud_country_filter">کشور</string>
     <string name="cloud_country_all">همه کشورها</string>
     <string name="title_core_settings">سامووا هسته</string>
+    <string name="title_core_engine">هسته</string>
+    <string name="summary_core_engine">ایسا وخت فقط Xray دَرسی ایسه؛ sing-box هسته دِره چنه.</string>
     <string name="title_vpn_settings">سامووا VPN</string>
     <string name="title_pref_per_app_proxy">پروکسی و ری برنومه</string>
     <string name="summary_pref_per_app_proxy">هالت عادی: برنومه یل پسند وابیڌه پروکسی ن و کار اگرن وو برنومه یل پسند نوابیڌه موستقیمن منپیز ابۊن؛\nهالت دور زیڌن: برنومه یل پسند وابیڌه موستقیمن منپیز ابۊن وو برنومه یل پسند نوابیڌه پروکسی و کار اگرن.\nگۊزینه پسند خوتکار برنومه یلی ک وا پروکسی ن و کار بگرن من نومگه هڌسووݩ.</string>

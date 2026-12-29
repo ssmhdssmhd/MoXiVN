@@ -193,6 +193,8 @@
     <string name="cloud_country_filter">Страна</string>
     <string name="cloud_country_all">Все страны</string>
     <string name="title_core_settings">Настройки ядра</string>
+    <string name="title_core_engine">Ядро</string>
+    <string name="summary_core_engine">Сейчас доступен только Xray; ядро sing-box в разработке.</string>
     <string name="title_vpn_settings">Настройки VPN</string>
     <string name="title_pref_per_app_proxy">Прокси для выбранных приложений</string>
     <string name="summary_pref_per_app_proxy">Основной: выбранное приложение соединяется через прокси, не выбранное — напрямую;\nОбход: выбранное приложение соединяется напрямую, не выбранное — через прокси.\nВ меню можно автоматически выбрать приложения, которые должны использовать прокси.</string>

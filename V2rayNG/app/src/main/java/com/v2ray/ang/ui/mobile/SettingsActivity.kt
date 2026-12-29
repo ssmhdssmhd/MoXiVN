@@ -3,6 +3,7 @@ package com.v2ray.ang.ui.mobile
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -190,6 +191,7 @@ fun SettingsScreen(
     var realPingConcurrency by rememberMmkvString(AppConfig.PREF_REAL_PING_CONCURRENCY, "16")
     var ipApiUrl by rememberMmkvString(AppConfig.PREF_IP_API_URL, "")
     var builtinCloudEnabled by rememberMmkvBool(AppConfig.PREF_ENABLE_BUILTIN_CLOUD, false)
+    var coreType by rememberMmkvString(AppConfig.PREF_CORE_TYPE, AppConfig.CORE_TYPE_XRAY)
     var autoRemoveInvalidAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false)
     var autoSortAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_SORT_AFTER_TEST, false)
     var startupAutoTest by rememberMmkvBool(AppConfig.PREF_STARTUP_AUTO_TEST, true)
@@ -529,6 +531,27 @@ fun SettingsScreen(
                 onExpandedChange = { coreSettingsExpanded = it }
             )
             if (coreSettingsExpanded) {
+                val coreEngineEntries = stringArrayResource(R.array.core_engine_entries).toList()
+                val coreEngineValues = stringArrayResource(R.array.core_engine_values).toList()
+                SettingsListItem(
+                    title = stringResource(R.string.title_core_engine),
+                    entries = coreEngineEntries,
+                    values = coreEngineValues,
+                    selectedValue = coreType,
+                    onSelected = { value ->
+                        if (value == AppConfig.CORE_TYPE_SINGBOX) {
+                            // The sing-box engine is not wired into the services yet, so choosing it
+                            // only explains the state and keeps Xray selected.
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.summary_core_engine),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            coreType = value
+                        }
+                    }
+                )
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_sniffing_enabled),
                     summary = stringResource(R.string.summary_pref_sniffing_enabled),

@@ -193,6 +193,8 @@
     <string name="cloud_country_filter">দেশ</string>
     <string name="cloud_country_all">সব দেশ</string>
     <string name="title_core_settings">কোর সেটিংস</string>
+    <string name="title_core_engine">কোর ইঞ্জিন</string>
+    <string name="summary_core_engine">বর্তমানে শুধু Xray উপলব্ধ; sing-box ইঞ্জিনটি উন্নয়নাধীন।</string>
     <string name="title_vpn_settings">VPN সেটিংস</string>
     <string name="title_pref_per_app_proxy">প্রতি-অ্যাপ প্রক্সি</string>
     <string name="summary_pref_per_app_proxy">সাধারণ: নির্বাচিত অ্যাপ প্রক্সি ব্যবহার করে, অনির্বাচিত অ্যাপ সরাসরি সংযুক্ত হয়;\nবাইপাস মোড: নির্বাচিত অ্যাপ সরাসরি সংযুক্ত হয়, অনির্বাচিত অ্যাপ প্রক্সি ব্যবহার করে।\nযেসব অ্যাপ প্রক্সি ব্যবহার করবে, সেগুলি স্বয়ংক্রিয়ভাবে নির্বাচনের বিকল্পটি মেনুতে আছে।</string>

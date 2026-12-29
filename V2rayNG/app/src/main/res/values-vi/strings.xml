@@ -193,6 +193,8 @@
     <string name="cloud_country_filter">Quốc gia</string>
     <string name="cloud_country_all">Tất cả quốc gia</string>
     <string name="title_core_settings">Cài đặt lõi</string>
+    <string name="title_core_engine">Nhân lõi</string>
+    <string name="summary_core_engine">Hiện chỉ Xray khả dụng; nhân sing-box vẫn đang được phát triển.</string>
     <string name="title_vpn_settings">Cài đặt VPN</string>
     <string name="title_pref_per_app_proxy">Proxy theo từng ứng dụng</string>
     <string name="summary_pref_per_app_proxy">Thông thường: ứng dụng đã chọn dùng proxy, ứng dụng chưa chọn kết nối trực tiếp;\nChế độ bỏ qua: ứng dụng đã chọn kết nối trực tiếp, ứng dụng chưa chọn dùng proxy.\nTrong trình đơn có tùy chọn tự động chọn các ứng dụng sẽ dùng proxy.</string>
