@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-29",
+  "updated": "2027-01-01",
   "clouds": [
     {
       "remarks": "云端 1",
@@ -34,9 +34,13 @@
     },
     {
       "remarks": "云端 6",
-      "url": "https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub",
-      "extra": [],
-      "previous": []
+      "url": "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_BASE64.txt",
+      "extra": [
+        "https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub"
+      ],
+      "previous": [
+        "https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub"
+      ]
     },
     {
       "remarks": "云端 7",

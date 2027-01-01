@@ -1,5 +1,6 @@
 package com.v2ray.ang.handler
 
+import com.v2ray.ang.AppConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -74,5 +75,13 @@ class CloudSourceRegistryTest {
 
         assertEquals(1, clouds?.size)
         assertEquals("https://example.com/e", clouds?.get(0)?.url)
+    }
+
+    @Test
+    fun packagedCloudSixMergesItsRetiredSource() {
+        val cloudSix = CloudSourceRegistry.clouds().single { it.remarks == "云端 6" }
+
+        assertTrue(cloudSix.extra.contains(AppConfig.CLOUD_SUB_URL_6_LEGACY))
+        assertTrue(cloudSix.previous.contains(AppConfig.CLOUD_SUB_URL_6_LEGACY))
     }
 }

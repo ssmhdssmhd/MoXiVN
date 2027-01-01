@@ -37,7 +37,12 @@ object CloudSourceRegistry {
         Cloud(AppConfig.CLOUD_SUB_REMARKS_3, AppConfig.CLOUD_SUB_URL_3),
         Cloud(AppConfig.CLOUD_SUB_REMARKS_4, AppConfig.CLOUD_SUB_URL_4),
         Cloud(AppConfig.CLOUD_SUB_REMARKS_5, AppConfig.CLOUD_SUB_URL_5),
-        Cloud(AppConfig.CLOUD_SUB_REMARKS_6, AppConfig.CLOUD_SUB_URL_6),
+        Cloud(
+            AppConfig.CLOUD_SUB_REMARKS_6,
+            AppConfig.CLOUD_SUB_URL_6,
+            extrasOf(AppConfig.CLOUD_SUB_URL_6),
+            listOf(AppConfig.CLOUD_SUB_URL_6_LEGACY),
+        ),
         Cloud(AppConfig.CLOUD_SUB_REMARKS_7, AppConfig.CLOUD_SUB_URL_7),
         Cloud(AppConfig.CLOUD_SUB_REMARKS_8, AppConfig.CLOUD_SUB_URL_8),
         Cloud(AppConfig.CLOUD_SUB_REMARKS_9, AppConfig.CLOUD_SUB_URL_9, extrasOf(AppConfig.CLOUD_SUB_URL_9)),

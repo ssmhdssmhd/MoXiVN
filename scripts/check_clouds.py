@@ -104,13 +104,21 @@ def main():
         remarks = cloud.get("remarks", "?")
         status, nodes = fetch(cloud["url"])
         extra_nodes = []
+        extra_total = 0
         for extra in cloud.get("extra") or []:
             extra_status, extra_count = fetch(extra)
-            extra_nodes.append(f"{extra_count}" if extra_status == 200 else f"HTTP {extra_status}")
+            if extra_status == 200:
+                extra_total += extra_count
+                extra_nodes.append(f"{extra_count}")
+            else:
+                extra_nodes.append(f"HTTP {extra_status}")
         extra_text = " / ".join(extra_nodes) if extra_nodes else "-"
+        # A cloud merges its extras on every update, so a small primary still leaves the user with a
+        # usable list; only the combined count decides whether a replacement is worth switching to.
+        total = nodes + extra_total
 
-        if nodes >= MIN_PRIMARY:
-            print(f"| {remarks} | {status} | {nodes} | {extra_text} | 正常 |", flush=True)
+        if total >= MIN_PRIMARY:
+            print(f"| {remarks} | {status} | {nodes} | {extra_text} | 正常（合计 {total}） |", flush=True)
             continue
 
         print(f"| {remarks} | {status} | {nodes} | {extra_text} | 失效，查找替换源 |", flush=True)

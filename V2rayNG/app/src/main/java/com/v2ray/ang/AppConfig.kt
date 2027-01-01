@@ -198,9 +198,17 @@ object AppConfig {
     const val CLOUD_SUB_URL_5 =
         "https://raw.githubusercontent.com/mfuu/FreeProxies/main/sub"
     const val CLOUD_SUB_REMARKS_5 = "云端 5"
+    /**
+     * openproxylist republishes a free pool several times a day as a base64 subscription; "云端 6".
+     * The earlier ripaojiedian list shrank to a couple of dozen nodes and is merged in as an extra
+     * until it recovers.
+     */
     const val CLOUD_SUB_URL_6 =
-        "https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub"
+        "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_BASE64.txt"
     const val CLOUD_SUB_REMARKS_6 = "云端 6"
+
+    /** Endpoints merged into [CLOUD_SUB_URL_6]. */
+    val CLOUD_SUB_EXTRA_URLS_6 = listOf(CLOUD_SUB_URL_6_LEGACY)
 
     /**
      * Cloudflare-hosted free-node collection. The host blocks mainland requests, so updates must
@@ -291,8 +299,13 @@ object AppConfig {
      */
     const val CLOUD_SUB_URL_14_LEGACY = "https://clashgithub.com/"
 
+    /** Previous cloud 6 source, merged as an extra and kept for the subscription migration. */
+    const val CLOUD_SUB_URL_6_LEGACY =
+        "https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub"
+
     /** Built-in clouds that aggregate several endpoints, keyed by their primary URL. */
     private val CLOUD_EXTRA_URLS: Map<String, List<String>> = mapOf(
+        CLOUD_SUB_URL_6 to CLOUD_SUB_EXTRA_URLS_6,
         CLOUD_SUB_URL_9 to CLOUD_SUB_EXTRA_URLS_9,
         CLOUD_SUB_URL_10 to CLOUD_SUB_EXTRA_URLS_10,
         CLOUD_SUB_URL_12 to CLOUD_SUB_EXTRA_URLS_12,
