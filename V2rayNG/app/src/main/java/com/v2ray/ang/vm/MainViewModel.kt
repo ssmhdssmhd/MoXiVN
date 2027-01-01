@@ -515,6 +515,7 @@ class MainViewModel(
             MainAction.RemoveDuplicateServers -> removeDuplicateServerAsync()
             MainAction.RemoveInvalidServers -> removeInvalidServerAsync()
             MainAction.TestSpeed -> testCurrentSpeed()
+            MainAction.RefreshAndTest -> refreshAndTestGroup()
             is MainAction.SelectProtocol -> selectProtocolFilter(action.protocol)
             MainAction.UpdateSubscriptions -> updateSubscriptionsOnly(uiState.value.selectedGroupId.ifEmpty { null })
             MainAction.ExportAll -> exportAllAsync()
@@ -980,6 +981,27 @@ class MainViewModel(
                 }
             }
         }
+    }
+
+    /**
+     * Home-page long press: refresh the visible cloud, then measure every node so the list ends up
+     * ordered by delay. On the aggregated group every cloud is refreshed before the run starts.
+     */
+    fun refreshAndTestGroup() {
+        val groupId = uiState.value.selectedGroupId
+        SubscriptionUpdateViewModel(app).updateSubscriptionsOnly(
+            subId = groupId.ifEmpty { null },
+            onLoadingStateChanged = { loading -> setLoading(loading) },
+            onUpdated = {
+                refreshSelectedGuid()
+                viewModelScope.launch {
+                    // Probe only after the refreshed index is applied, otherwise nodes the update
+                    // just replaced would be measured instead of the new ones.
+                    setupGroupTab(forceRefresh = true).join()
+                    testAllRealPing()
+                }
+            }
+        )
     }
 
     fun updateSubscriptionsOnly(subId: String? = null) {

@@ -53,6 +53,9 @@ sealed interface MainAction {
     data object RemoveDuplicateServers : MainAction
     data object RemoveInvalidServers : MainAction
     data object TestSpeed : MainAction
+
+    /** Home-page long press: refresh the visible cloud, then measure and order every node. */
+    data object RefreshAndTest : MainAction
     data class SelectProtocol(val protocol: String) : MainAction
     data object UpdateSubscriptions : MainAction
     data object ExportAll : MainAction

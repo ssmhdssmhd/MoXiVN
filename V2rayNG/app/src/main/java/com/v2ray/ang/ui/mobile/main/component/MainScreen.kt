@@ -423,6 +423,7 @@ fun MainScreen(
                                                 ?: groups.firstOrNull { it.id != AppConfig.HOME_GROUP_ID }?.id
                                             targetId?.let { onAction(MainAction.SelectGroup(it)) }
                                         },
+                                        onRefreshAndTest = { onAction(MainAction.RefreshAndTest) },
                                         contentPadding = PaddingValues(bottom = bottomBarHeight + 8.dp)
                                     )
                                     return@HorizontalPager
