@@ -98,6 +98,9 @@ object AppConfig {
     const val PREF_ROOT_LAN_SHARING = "pref_root_lan_sharing"
     const val PREF_IS_BOOTED = "pref_is_booted"
     const val PREF_CHECK_UPDATE_PRE_RELEASE = "pref_check_update_pre_release"
+
+    /** Wall-clock time of the last silent launch update check, so opening the app does not spam it. */
+    const val PREF_UPDATE_CHECKED_AT = "pref_update_checked_at"
     const val PREF_GEO_FILES_SOURCES = "pref_geo_files_sources"
     const val PREF_USE_HEV_TUNNEL = "pref_use_hev_tunnel_v2"
     const val PREF_HEV_TUNNEL_LOGLEVEL = "pref_hev_tunnel_loglevel"
@@ -176,7 +179,11 @@ object AppConfig {
     val GITHUB_MIRRORS = listOf(
         "https://gh-proxy.com/",
         "https://ghproxy.net/",
-        "https://ghfast.top/"
+        "https://ghfast.top/",
+        "https://ghproxy.cc/",
+        "https://hub.gitmirror.com/",
+        "https://github.moeyy.xyz/",
+        "https://gh.llkk.cc/"
     )
 
     /** Built-in cloud node subscription. */

@@ -67,6 +67,31 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
         }
     }
 
+    /**
+     * Silent check when the app is opened: an available build opens the update dialog, while a
+     * current install stays quiet. Runs at most once per [LAUNCH_CHECK_INTERVAL_MS].
+     */
+    fun checkForUpdatesOnLaunch() {
+        val now = System.currentTimeMillis()
+        val lastCheckedAt = MmkvManager.decodeSettingsLong(AppConfig.PREF_UPDATE_CHECKED_AT, 0L)
+        if (now - lastCheckedAt < LAUNCH_CHECK_INTERVAL_MS) return
+        MmkvManager.encodeSettings(AppConfig.PREF_UPDATE_CHECKED_AT, now)
+
+        viewModelScope.launch {
+            try {
+                val result = UpdateCheckerManager.checkForUpdate(_checkPreRelease.value)
+                if (result.hasUpdate) {
+                    _updateResult.value = result
+                    _showUpdateDialog.value = true
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Launch update check failed", e)
+            }
+        }
+    }
+
     fun downloadAndInstall() {
         val result = _updateResult.value ?: return
         val downloadUrl = result.downloadUrl ?: run {
@@ -123,5 +148,10 @@ class CheckUpdateViewModel(application: Application) : BaseViewModel(application
         downloadJob = null
         _downloadProgress.value = null
         _showUpdateDialog.value = false
+    }
+
+    private companion object {
+        /** Opening the app repeatedly must not hit the release API on every resume. */
+        const val LAUNCH_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
     }
 }

@@ -21,8 +21,16 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 object UpdateCheckerManager {
+    /** A candidate delivering less than this over [STALL_WINDOW_MS] is abandoned for the next one. */
+    private const val STALL_WINDOW_MS = 8_000L
+    private const val MIN_BYTES_PER_SECOND = 24_000L
+
+    /** 128 KB is enough to separate a fast mirror from a throttled one on a mobile connection. */
+    private const val PROBE_SAMPLE_BYTES = 131_072
+
     suspend fun checkForUpdate(includePreRelease: Boolean = false): CheckUpdateResult = withContext(Dispatchers.IO) {
         val proxyUsername = SettingsManager.getSocksUsername()
         val proxyPassword = SettingsManager.getSocksPassword()
@@ -169,16 +177,23 @@ object UpdateCheckerManager {
 
         var downloaded = false
         for (candidate in ordered) {
+            val watchdog = DownloadWatchdog()
             downloaded = HttpUtil.downloadToFile(
                 UrlContentRequest(url = candidate, timeout = 30000),
                 apkFile,
-                onProgress
+                onProgress = { bytesRead, totalBytes ->
+                    // A throttled mirror answers the probe quickly and then crawls; aborting lets the
+                    // loop move on to the next candidate instead of stalling for minutes.
+                    if (watchdog.isStalled(bytesRead)) throw IOException("stalled download")
+                    onProgress(bytesRead, totalBytes)
+                }
             )
             if (downloaded) break
             apkFile.delete()
         }
         if (!downloaded) {
             for (candidate in ordered) {
+                val watchdog = DownloadWatchdog()
                 downloaded = HttpUtil.downloadToFile(
                     UrlContentRequest(
                         url = candidate,
@@ -188,7 +203,10 @@ object UpdateCheckerManager {
                         proxyPassword = proxyPassword
                     ),
                     apkFile,
-                    onProgress
+                    onProgress = { bytesRead, totalBytes ->
+                        if (watchdog.isStalled(bytesRead)) throw IOException("stalled download")
+                        onProgress(bytesRead, totalBytes)
+                    }
                 )
                 if (downloaded) break
                 apkFile.delete()
@@ -202,7 +220,8 @@ object UpdateCheckerManager {
     }
 
     /**
-     * Probes every mirror in parallel and returns the reachable ones ordered by response time.
+     * Probes every mirror in parallel and returns the reachable ones ordered by measured download
+     * speed, falling back to latency when no mirror served the sample.
      */
     private suspend fun rankDownloadCandidates(
         candidates: List<String>,
@@ -210,24 +229,60 @@ object UpdateCheckerManager {
         httpPort: Int,
         proxyUsername: String?,
         proxyPassword: String?
-    ): List<String> = coroutineScope {
-        candidates.map { candidate ->
-            async(Dispatchers.IO) {
-                val elapsed = HttpUtil.probeUrl(
-                    UrlContentRequest(
+    ): List<String> {
+        val measured = coroutineScope {
+            candidates.map { candidate ->
+                async(Dispatchers.IO) {
+                    val request = UrlContentRequest(
                         url = candidate,
-                        timeout = 5000,
+                        timeout = 8000,
                         httpPort = if (useProxy) httpPort else 0,
                         proxyUsername = if (useProxy) proxyUsername else null,
                         proxyPassword = if (useProxy) proxyPassword else null
                     )
-                )
-                candidate to elapsed
-            }
-        }.awaitAll()
-            .filter { it.second != null }
-            .sortedBy { it.second ?: Long.MAX_VALUE }
+                    candidate to HttpUtil.probeDownloadSpeed(request, PROBE_SAMPLE_BYTES)
+                }
+            }.awaitAll()
+        }.filter { it.second != null }
+            .sortedByDescending { it.second ?: 0L }
             .map { it.first }
+        if (measured.isNotEmpty()) return measured
+
+        return coroutineScope {
+            candidates.map { candidate ->
+                async(Dispatchers.IO) {
+                    val elapsed = HttpUtil.probeUrl(
+                        UrlContentRequest(
+                            url = candidate,
+                            timeout = 5000,
+                            httpPort = if (useProxy) httpPort else 0,
+                            proxyUsername = if (useProxy) proxyUsername else null,
+                            proxyPassword = if (useProxy) proxyPassword else null
+                        )
+                    )
+                    candidate to elapsed
+                }
+            }.awaitAll()
+                .filter { it.second != null }
+                .sortedBy { it.second ?: Long.MAX_VALUE }
+                .map { it.first }
+        }
+    }
+
+    /** Fails a candidate that keeps the connection open while delivering almost no bytes. */
+    private class DownloadWatchdog {
+        private var lastBytes = 0L
+        private var lastAt = System.currentTimeMillis()
+
+        fun isStalled(bytesRead: Long): Boolean {
+            val now = System.currentTimeMillis()
+            val elapsed = now - lastAt
+            if (elapsed < STALL_WINDOW_MS) return false
+            val delta = bytesRead - lastBytes
+            lastBytes = bytesRead
+            lastAt = now
+            return delta * 1000L / elapsed < MIN_BYTES_PER_SECOND
+        }
     }
 
     /**

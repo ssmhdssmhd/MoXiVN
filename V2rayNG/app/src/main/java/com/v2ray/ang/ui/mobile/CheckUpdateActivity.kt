@@ -58,9 +58,6 @@ fun CheckUpdateScreen(
 ) {
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val checkPreRelease by viewModel.checkPreRelease.collectAsStateWithLifecycle()
-    val showUpdateDialog by viewModel.showUpdateDialog.collectAsStateWithLifecycle()
-    val updateResult by viewModel.updateResult.collectAsStateWithLifecycle()
-    val downloadProgress by viewModel.downloadProgress.collectAsStateWithLifecycle()
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -94,60 +91,72 @@ fun CheckUpdateScreen(
         }
     }
 
-    if (showUpdateDialog && updateResult != null) {
-        val result = updateResult!!
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissUpdateDialog() },
-            title = { Text(stringResource(R.string.update_new_version_found, result.latestVersion ?: "")) },
-            text = {
-                Column {
-                    val scrollState = rememberScrollState()
+    UpdateAvailableDialog(viewModel = viewModel)
+}
+
+/**
+ * Shared update prompt: the check-update screen and the automatic launch check both open it, so a
+ * new release is offered the same way whichever path found it.
+ */
+@Composable
+fun UpdateAvailableDialog(viewModel: CheckUpdateViewModel) {
+    val showUpdateDialog by viewModel.showUpdateDialog.collectAsStateWithLifecycle()
+    val updateResult by viewModel.updateResult.collectAsStateWithLifecycle()
+    val downloadProgress by viewModel.downloadProgress.collectAsStateWithLifecycle()
+    if (!showUpdateDialog || updateResult == null) return
+
+    val result = updateResult!!
+    AlertDialog(
+        onDismissRequest = { viewModel.dismissUpdateDialog() },
+        title = { Text(stringResource(R.string.update_new_version_found, result.latestVersion ?: "")) },
+        text = {
+            Column {
+                val scrollState = rememberScrollState()
+                Text(
+                    text = result.releaseNotes.orEmpty(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(scrollState)
+                        .verticalScrollbar(scrollState)
+                )
+                if (downloadProgress != null) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    val progress = downloadProgress ?: -1
                     Text(
-                        text = result.releaseNotes.orEmpty(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(scrollState)
-                            .verticalScrollbar(scrollState)
-                    )
-                    if (downloadProgress != null) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        val progress = downloadProgress ?: -1
-                        Text(
-                            text = if (progress >= 0) {
-                                stringResource(R.string.update_downloading_percent, progress)
-                            } else {
-                                stringResource(R.string.update_downloading)
-                            }
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        if (progress >= 0) {
-                            LinearProgressIndicator(
-                                progress = { progress / 100f },
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                        text = if (progress >= 0) {
+                            stringResource(R.string.update_downloading_percent, progress)
                         } else {
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            stringResource(R.string.update_downloading)
                         }
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    if (progress >= 0) {
+                        LinearProgressIndicator(
+                            progress = { progress / 100f },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = downloadProgress == null,
-                    onClick = { viewModel.downloadAndInstall() }
-                ) {
-                    Text(stringResource(R.string.update_now))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    enabled = downloadProgress == null,
-                    onClick = { viewModel.dismissUpdateDialog() }
-                ) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = downloadProgress == null,
+                onClick = { viewModel.downloadAndInstall() }
+            ) {
+                Text(stringResource(R.string.update_now))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                enabled = downloadProgress == null,
+                onClick = { viewModel.dismissUpdateDialog() }
+            ) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.surface
+    )
 }

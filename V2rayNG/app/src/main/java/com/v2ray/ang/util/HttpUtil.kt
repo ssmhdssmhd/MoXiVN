@@ -414,4 +414,55 @@ object HttpUtil {
             false
         }
     }
+
+    /**
+     * Measures how fast [url] serves the first [sampleBytes] bytes.
+     *
+     * A latency probe ranks a throttled mirror first, which is what makes update downloads slow in
+     * mainland China, so the updater ranks mirrors by this throughput instead.
+     *
+     * @return Bytes per second, or null when the endpoint could not serve the sample.
+     */
+    fun probeDownloadSpeed(request: UrlContentRequest, sampleBytes: Int = 262_144): Long? {
+        val url = request.url ?: return null
+        val client = buildOkHttpClient(
+            request.timeout,
+            request.httpPort,
+            request.proxyUsername,
+            request.proxyPassword,
+            followRedirects = true
+        )
+        val requestBuilder = Request.Builder()
+            .url(url)
+            .get()
+            .header("Range", "bytes=0-${sampleBytes - 1}")
+            .header("Connection", "close")
+        if (request.httpPort != 0 && !request.proxyUsername.isNullOrBlank() && !request.proxyPassword.isNullOrBlank()) {
+            requestBuilder.header(
+                "Proxy-Authorization",
+                Credentials.basic(request.proxyUsername, request.proxyPassword)
+            )
+        }
+        return try {
+            client.newCall(requestBuilder.build()).execute().use { response ->
+                if (!response.isSuccessful) return null
+                val body = response.body ?: return null
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                var read = 0L
+                val startedAt = System.currentTimeMillis()
+                body.byteStream().use { input ->
+                    while (read < sampleBytes) {
+                        val count = input.read(buffer, 0, minOf(buffer.size.toLong(), sampleBytes - read).toInt())
+                        if (count == -1) break
+                        read += count
+                    }
+                }
+                val elapsed = (System.currentTimeMillis() - startedAt).coerceAtLeast(1L)
+                if (read <= 0L) null else read * 1000L / elapsed
+            }
+        } catch (e: Exception) {
+            LogUtil.d(AppConfig.TAG, "Failed to probe download speed: ${e.message}")
+            null
+        }
+    }
 }
